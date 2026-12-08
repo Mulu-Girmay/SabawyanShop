@@ -12,6 +12,8 @@ import ThemeToggle from '../../shared/components/ThemeToggle';
 import MobileBottomNav from '../../shared/components/MobileBottomNav';
 import LogoutButton from '../../shared/components/LogoutButton';
 import FloatingChatButton from '../../shared/components/FloatingChatButton';
+import NotificationBell from '../../shared/components/NotificationBell';
+import HamburgerIcon from '../../shared/components/HamburgerIcon';
 
 export default function PublicLayout() {
   const { user, token } = useSelector((s) => s.auth);
@@ -21,6 +23,11 @@ export default function PublicLayout() {
 
   const restrictedToStorefront = isStaffRestrictedFromBuying(user);
   const dashboardPath = getDefaultDashboardPath(user, '/account/orders');
+  const notificationsPath = isAdminUser(user)
+    ? '/admin/notifications'
+    : isApprovedSellerUser(user)
+      ? '/seller/notifications'
+      : '/notifications';
 
   const navLinks = restrictedToStorefront
     ? [
@@ -41,11 +48,12 @@ export default function PublicLayout() {
           <div className="flex items-center gap-3">
             <button
               type="button"
+              aria-expanded={menuOpen}
               aria-label="Toggle navigation menu"
               onClick={() => setMenuOpen((v) => !v)}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-[#DDD6C5] bg-white text-sm font-medium text-[#1C2230] md:hidden"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-[#DDD6C5] bg-white text-[#1C2230] md:hidden"
             >
-              Menu
+              <HamburgerIcon open={menuOpen} />
             </button>
             <Link
               to="/"
@@ -68,6 +76,7 @@ export default function PublicLayout() {
           </nav>
 
           <div className="flex items-center gap-2">
+            {token && <NotificationBell to={notificationsPath} />}
             <ThemeToggle />
 
             <label htmlFor="pub-lang" className="sr-only">Language</label>
@@ -106,7 +115,9 @@ export default function PublicLayout() {
                 )}
                 <Link
                   to={dashboardPath}
-                  className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#1F2F5C] px-3.5 text-sm font-semibold text-white hover:bg-[#3B5B92]"
+                  className={`${
+                    restrictedToStorefront ? 'inline-flex' : 'hidden md:inline-flex'
+                  } min-h-[44px] items-center rounded-[8px] bg-[#1F2F5C] px-3.5 text-sm font-semibold text-white hover:bg-[#3B5B92]`}
                 >
                   {restrictedToStorefront
                     ? isAdminUser(user)
@@ -148,6 +159,49 @@ export default function PublicLayout() {
                   {item.label}
                 </NavLink>
               ))}
+              {token && !restrictedToStorefront && (
+                <>
+                  <div className="my-1 border-t border-[#DDD6C5]" />
+                  <NavLink
+                    to="/account/rentals"
+                    onClick={() => setMenuOpen(false)}
+                    className="inline-flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
+                  >
+                    My rentals
+                  </NavLink>
+                  <NavLink
+                    to="/account/custom"
+                    onClick={() => setMenuOpen(false)}
+                    className="inline-flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
+                  >
+                    Custom requests
+                  </NavLink>
+                  <NavLink
+                    to="/account/wishlist"
+                    onClick={() => setMenuOpen(false)}
+                    className="inline-flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
+                  >
+                    Wishlist
+                  </NavLink>
+                  <NavLink
+                    to="/account/disputes"
+                    onClick={() => setMenuOpen(false)}
+                    className="inline-flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
+                  >
+                    My disputes
+                  </NavLink>
+                  <NavLink
+                    to="/account/profile"
+                    onClick={() => setMenuOpen(false)}
+                    className="inline-flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
+                  >
+                    Profile & settings
+                  </NavLink>
+                  <div className="pt-1 sm:hidden">
+                    <LogoutButton variant="ghost" label={t('auth.logout')} className="w-full justify-start" />
+                  </div>
+                </>
+              )}
               <div className="mt-2 flex gap-2">
                 <select
                   aria-label="Mobile language"

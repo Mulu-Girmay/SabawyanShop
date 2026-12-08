@@ -5,6 +5,8 @@ import ThemeToggle from '../../shared/components/ThemeToggle';
 import MobileBottomNav from '../../shared/components/MobileBottomNav';
 import LogoutButton from '../../shared/components/LogoutButton';
 import FloatingChatButton from '../../shared/components/FloatingChatButton';
+import NotificationBell from '../../shared/components/NotificationBell';
+import HamburgerIcon from '../../shared/components/HamburgerIcon';
 
 const ACCOUNT_NAV = [
   { to: '/account/orders', label: 'My orders' },
@@ -30,11 +32,12 @@ export default function AccountLayout() {
           <div className="flex items-center gap-3">
             <button
               type="button"
+              aria-expanded={navOpen}
               aria-label="Toggle account menu"
               onClick={() => setNavOpen((v) => !v)}
-              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-[#DDD6C5] px-3 text-sm font-medium md:hidden"
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-[#DDD6C5] text-[#1C2230] md:hidden"
             >
-              Menu
+              <HamburgerIcon open={navOpen} />
             </button>
             <Link to="/" className="inline-flex min-h-[44px] items-center font-heading text-xl font-bold text-[#1F2F5C]">
               Sabawyan
@@ -46,6 +49,7 @@ export default function AccountLayout() {
 
           <div className="flex items-center gap-2 text-sm">
             <span className="hidden text-[#4A4F5B] sm:inline">{user?.fullName || user?.username}</span>
+            <NotificationBell to="/notifications" />
             <ThemeToggle />
             {user?.isAdmin && (
               <Link

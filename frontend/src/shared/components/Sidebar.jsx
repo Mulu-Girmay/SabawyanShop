@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import ThemeToggle from './ThemeToggle';
+import HamburgerIcon from './HamburgerIcon';
 
 export default function Sidebar({
   title,
@@ -25,9 +26,9 @@ export default function Sidebar({
           aria-expanded={open}
           aria-label="Toggle sidebar menu"
           onClick={() => setOpen((v) => !v)}
-          className="min-h-[44px] rounded-[8px] bg-[#3B5B92] px-3 text-sm font-medium text-white"
+          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] bg-[#3B5B92] text-white"
         >
-          {open ? 'Close' : 'Menu'}
+          <HamburgerIcon open={open} />
         </button>
         <Link to={homeTo} className="font-heading text-lg font-semibold text-white">
           {title}
