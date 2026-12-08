@@ -15,6 +15,14 @@ import {
 } from "../controllers/auth.controller.js";
 import { authenticate, requireAdmin } from "../middleware/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
+import {
+  authRegisterRules,
+  authLoginRules,
+  otpSendRules,
+  otpVerifyRules,
+  validateBody,
+} from "../middleware/validation.js";
+import { registrationSchema, loginSchema } from "../utils/validators.js";
 
 const router = express.Router();
 
@@ -25,11 +33,23 @@ const authLimiter = rateLimit({
 });
 
 // Public routes
-router.post("/register", authLimiter, register);
-router.post("/login", authLimiter, login);
+router.post(
+  "/register",
+  authLimiter,
+  authRegisterRules,
+  validateBody(registrationSchema),
+  register,
+);
+router.post(
+  "/login",
+  authLimiter,
+  authLoginRules,
+  validateBody(loginSchema),
+  login,
+);
 router.post("/verify-2fa", authLimiter, verify2FA);
-router.post("/otp/send", authLimiter, sendOtp);
-router.post("/otp/verify", authLimiter, verifyOtp);
+router.post("/otp/send", authLimiter, otpSendRules, sendOtp);
+router.post("/otp/verify", authLimiter, otpVerifyRules, verifyOtp);
 router.post("/refresh-token", refreshToken);
 router.post("/forgot-password", authLimiter, forgotPassword);
 router.post("/reset-password", resetPassword);

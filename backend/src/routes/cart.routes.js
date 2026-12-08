@@ -7,15 +7,20 @@ import {
   clearCart,
 } from "../controllers/cart.controller.js";
 import { authenticate } from "../middleware/auth.js";
+import {
+  cartAddRules,
+  cartUpdateRules,
+  validateObjectIdParam,
+} from "../middleware/validation.js";
 
 const router = express.Router();
 
 router.use(authenticate);
 
 router.get("/", getCart);
-router.post("/", addToCart);
-router.put("/:productId", updateCartItem);
+router.post("/", cartAddRules, addToCart);
+router.put("/:productId", cartUpdateRules, updateCartItem);
 router.delete("/clear", clearCart);
-router.delete("/:productId", removeFromCart);
+router.delete("/:productId", validateObjectIdParam("productId"), removeFromCart);
 
 export default router;

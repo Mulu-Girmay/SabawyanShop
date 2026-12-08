@@ -34,7 +34,12 @@ import { toEthiopianDate } from "../src/utils/ethiopianCalendar.js";
 import { expandCulturalSearchTerms } from "../src/utils/search.js";
 import { maskContactDetails } from "../src/utils/contactMask.js";
 import { encryptSensitive, decryptSensitive } from "../src/utils/encryption.js";
-import { validateRegistration, validateProduct } from "../src/utils/validators.js";
+import {
+  validateRegistration,
+  validateProduct,
+  validateOrder,
+  validateSellerApplication,
+} from "../src/utils/validators.js";
 import { SimulatedPaymentProvider } from "../src/services/payments/simulatedPaymentProvider.js";
 
 let server;
@@ -151,7 +156,7 @@ describe("SRS Cultural Utilities & Security Helpers", () => {
       password: "password123",
       fullName: "Abebe Bikila",
     });
-    assert.equal(phoneReg.error, null);
+    assert.equal(phoneReg.error, undefined);
 
     const invalidRent = validateProduct({
       title: "Tilf Habesha Kemis",
@@ -705,5 +710,38 @@ describe("API Authentication, RBAC & Cultural Marketplace Flows", () => {
     assert.equal(res.status, 200);
     assert.equal(contactLookedUp, false);
     assert.equal(res.body.data.designerContact, undefined);
+  });
+
+  test("express-validator and Joi reject invalid route params and request payloads", async () => {
+    const userId = new mongoose.Types.ObjectId();
+    stubMethod(User, "findById", () =>
+      makeChainable({ _id: userId, roles: ["user"], isActive: true, status: "active" }),
+    );
+    const token = makeToken(userId);
+
+    // express-validator invalid MongoId param
+    const badIdRes = await request("GET", "/api/v1/orders/not-a-valid-id", { token });
+    assert.equal(badIdRes.status, 400);
+    assert.ok(Array.isArray(badIdRes.body.details));
+
+    // express-validator + Joi auth registration validation
+    const badRegRes = await request("POST", "/api/v1/auth/register", {
+      body: { fullName: "A", password: "123" },
+    });
+    assert.equal(badRegRes.status, 400);
+
+    // express-validator + Joi seller application missing Fayda/National ID
+    const badSellerRes = await request("POST", "/api/v1/sellers/apply", {
+      token,
+      body: { shopName: "Addis Heritage" },
+    });
+    assert.equal(badSellerRes.status, 400);
+
+    // Joi helper checks
+    assert.ok(validateOrder({ paymentMethod: "invalid_method" }).error);
+    assert.equal(
+      validateSellerApplication({ shopName: "Addis Heritage", faydaId: "1234567890" }).error,
+      undefined,
+    );
   });
 });
