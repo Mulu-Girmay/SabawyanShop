@@ -77,17 +77,17 @@ export default function PublicHeader() {
                 {t('nav.cart')} ({cartCount})
               </Link>
               <Link
-                to="/account/orders"
+                to={user?.sellerProfile?.verificationStatus === 'approved' ? '/seller' : '/account/orders'}
                 className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#E3E9F4] px-3 font-semibold text-[#1F2F5C]"
               >
-                {t('nav.account')}
+                {user?.sellerProfile?.verificationStatus === 'approved' ? 'Dashboard' : t('nav.account')}
               </Link>
-              {user?.sellerProfile?.verificationStatus === 'approved' && (
+              {user?.isAdmin && (
                 <Link
-                  to="/seller"
+                  to="/admin"
                   className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#D6ECEE] px-3 font-semibold text-[#134B52]"
                 >
-                  Seller
+                  Admin
                 </Link>
               )}
               <button

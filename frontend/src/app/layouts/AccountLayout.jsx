@@ -44,14 +44,6 @@ export default function AccountLayout() {
 
           <div className="flex items-center gap-2 text-sm">
             <span className="hidden text-[#4A4F5B] sm:inline">{user?.fullName || user?.username}</span>
-            {user?.sellerProfile?.verificationStatus === 'approved' && (
-              <Link
-                to="/seller"
-                className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#D6ECEE] px-3 text-xs font-semibold text-[#134B52]"
-              >
-                Seller hub
-              </Link>
-            )}
             {user?.isAdmin && (
               <Link
                 to="/admin"
@@ -74,22 +66,28 @@ export default function AccountLayout() {
       <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-3 px-4 py-4 md:grid-cols-[220px_1fr] md:gap-4">
         <aside className={`${navOpen ? 'block' : 'hidden'} h-fit rounded-[12px] border border-[#DDD6C5] bg-white p-3 md:block`}>
           <nav aria-label="Account navigation" className="space-y-1">
-            {ACCOUNT_NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                onClick={() => setNavOpen(false)}
-                className={({ isActive }) =>
-                  `flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-medium ${
-                    isActive
-                      ? 'bg-[#1F2F5C] text-white'
-                      : 'text-[#1C2230] hover:bg-[#EDE5D4]'
-                  }`
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
+            {ACCOUNT_NAV.map((item) => {
+              const isSellerApply = item.to === '/seller/apply';
+              const isApprovedSeller = user?.sellerProfile?.verificationStatus === 'approved';
+              const to = isSellerApply && isApprovedSeller ? '/seller' : item.to;
+              const label = isSellerApply && isApprovedSeller ? 'Seller dashboard' : item.label;
+              return (
+                <NavLink
+                  key={to}
+                  to={to}
+                  onClick={() => setNavOpen(false)}
+                  className={({ isActive }) =>
+                    `flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-medium ${
+                      isActive
+                        ? 'bg-[#1F2F5C] text-white'
+                        : 'text-[#1C2230] hover:bg-[#EDE5D4]'
+                    }`
+                  }
+                >
+                  {label}
+                </NavLink>
+              );
+            })}
           </nav>
         </aside>
         <main className="min-w-0">

@@ -154,3 +154,23 @@
     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
     at async login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/auth.controller.js:40:20)
 2026-12-08 13:38:32 [info]: Socket connected: 6b17dd7948912b17b19451af  
+2026-12-08 13:55:39 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 13:55:39 [info]: SabawyanShop API running on port 5001  
+2026-12-08 13:55:39 [info]: Environment: development  
+2026-12-08 22:54:15 [error]: Create booking error: Selected dates overlap with an existing booking, buffer, or blocked dates {"statusCode":409} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-08 22:54:15 [error]: Selected dates overlap with an existing booking, buffer, or blocked dates {"path":"/api/v1/bookings","method":"POST","ip":"127.0.0.1"} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-08 22:54:40 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 22:54:40 [info]: SabawyanShop API running on port 5001  
+2026-12-08 22:54:40 [info]: Environment: development  
+2026-12-08 22:56:25 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 22:56:25 [info]: SabawyanShop API running on port 5001  
+2026-12-08 22:56:25 [info]: Environment: development  
+2026-12-08 22:58:34 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 22:58:34 [info]: SabawyanShop API running on port 5001  
+2026-12-08 22:58:34 [info]: Environment: development  

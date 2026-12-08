@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
+import { Link } from 'react-router-dom';
 import { useFormik } from 'formik';
 import toast from 'react-hot-toast';
 import { sellerApi } from '../api';
@@ -85,8 +86,14 @@ export default function ApplicationPage() {
       />
 
       {status === 'approved' && (
-        <Card className="border-[#2F7D6D]/40 bg-[#E3F1EE] text-sm text-[#1E564B]">
-          Your seller account is approved. You can access the Seller Hub from the top bar.
+        <Card className="flex flex-wrap items-center justify-between gap-3 border-[#2F7D6D]/40 bg-[#E3F1EE] text-sm text-[#1E564B]">
+          <span>Your seller account is approved. Your Seller Dashboard and Buyer Account are unified under Dashboard.</span>
+          <Link
+            to="/seller"
+            className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#1F2F5C] px-4 text-xs font-semibold text-white hover:bg-[#3B5B92]"
+          >
+            Open Dashboard
+          </Link>
         </Card>
       )}
 

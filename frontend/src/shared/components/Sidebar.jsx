@@ -8,6 +8,8 @@ export default function Sidebar({
   storeTo = '/shop',
   storeLabel = 'Store',
   navItems = [],
+  secondaryTitle = '',
+  secondaryNavItems = [],
   footerLinks = [],
   ariaLabel = 'Sidebar navigation',
 }) {
@@ -69,6 +71,34 @@ export default function Sidebar({
               </NavLink>
             ))}
           </nav>
+
+          {secondaryNavItems.length > 0 && (
+            <div className="mt-5 border-t border-[#3B5B92]/80 pt-4">
+              {secondaryTitle && (
+                <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-[#E3E9F4]/80">
+                  {secondaryTitle}
+                </p>
+              )}
+              <nav aria-label={secondaryTitle || 'Account navigation'} className="space-y-1">
+                {secondaryNavItems.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setOpen(false)}
+                    className={({ isActive }) =>
+                      `flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-medium transition ${
+                        isActive
+                          ? 'bg-[#3B5B92] text-white'
+                          : 'text-[#E3E9F4] hover:bg-[#3B5B92]/50 hover:text-white'
+                      }`
+                    }
+                  >
+                    {item.label}
+                  </NavLink>
+                ))}
+              </nav>
+            </div>
+          )}
         </div>
 
         {footerLinks.length > 0 && (

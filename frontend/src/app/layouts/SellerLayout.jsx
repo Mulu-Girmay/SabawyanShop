@@ -17,8 +17,16 @@ const SELLER_NAV = [
   { to: '/account/disputes', label: 'Disputes' },
 ];
 
+const BUYER_NAV = [
+  { to: '/account/orders', label: 'My orders' },
+  { to: '/account/rentals', label: 'My rentals' },
+  { to: '/account/custom', label: 'My custom requests' },
+  { to: '/account/wishlist', label: 'Wishlist' },
+  { to: '/account/profile', label: 'Profile & settings' },
+  { to: '/cart', label: 'Cart' },
+];
+
 const FOOTER_LINKS = [
-  { to: '/account/orders', label: 'Switch to Buyer Account' },
   { to: '/shop', label: 'View Marketplace' },
 ];
 
@@ -34,6 +42,8 @@ export default function SellerLayout() {
         storeTo="/shop"
         storeLabel="Store"
         navItems={SELLER_NAV}
+        secondaryTitle="Buyer & Account"
+        secondaryNavItems={BUYER_NAV}
         footerLinks={FOOTER_LINKS}
         ariaLabel="Seller navigation"
       />

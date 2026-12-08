@@ -85,17 +85,17 @@ export default function PublicLayout() {
                   {t('nav.cart')} ({cartCount})
                 </Link>
                 <Link
-                  to="/account/orders"
+                  to={user?.sellerProfile?.verificationStatus === 'approved' ? '/seller' : '/account/orders'}
                   className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#1F2F5C] px-3.5 text-sm font-semibold text-white hover:bg-[#3B5B92]"
                 >
-                  {t('nav.account')}
+                  {user?.sellerProfile?.verificationStatus === 'approved' ? 'Dashboard' : t('nav.account')}
                 </Link>
-                {user?.sellerProfile?.verificationStatus === 'approved' && (
+                {user?.isAdmin && (
                   <Link
-                    to="/seller"
-                    className="hidden min-h-[44px] items-center rounded-[8px] bg-[#D6ECEE] px-3 text-sm font-semibold text-[#134B52] sm:inline-flex"
+                    to="/admin"
+                    className="hidden min-h-[44px] items-center rounded-[8px] bg-[#E3E9F4] px-3 text-sm font-semibold text-[#1F2F5C] sm:inline-flex"
                   >
-                    Seller
+                    Admin
                   </Link>
                 )}
                 <button

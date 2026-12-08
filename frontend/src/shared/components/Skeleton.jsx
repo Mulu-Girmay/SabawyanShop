@@ -64,13 +64,59 @@ export function DashboardSkeleton() {
   );
 }
 
-export function TableSkeleton({ rows = 5 }) {
+export function TableSkeleton({ rows = 8 }) {
   return (
-    <div className="rounded-[12px] border border-[#DDD6C5] bg-white p-4 space-y-3" aria-busy="true" aria-label="Loading table">
-      <SkeletonBlock className="h-10 w-full" />
-      {Array.from({ length: rows }).map((_, i) => (
-        <SkeletonBlock key={i} className="h-12 w-full" />
-      ))}
+    <div
+      className="w-full overflow-x-auto rounded-[12px] border border-[#DDD6C5] bg-white"
+      aria-busy="true"
+      aria-label="Loading table"
+    >
+      <div className="min-w-[540px] animate-pulse">
+        {/* Subtle view & filter toolbar */}
+        <div className="flex items-center justify-between border-b border-[#EDE5D4] px-4 py-2.5">
+          <div className="flex items-center gap-3">
+            <div className="h-3 w-12 rounded-full bg-[#DDD6C5]" />
+            <div className="h-3 w-12 rounded-full bg-[#EDE5D4]" />
+            <div className="h-3 w-10 rounded-full bg-[#EDE5D4]" />
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="h-3 w-16 rounded-full bg-[#EDE5D4]" />
+            <div className="h-3 w-14 rounded-full bg-[#EDE5D4]" />
+          </div>
+        </div>
+
+        {/* Column header row */}
+        <div className="grid grid-cols-4 gap-4 border-b border-[#EDE5D4] bg-[#F6F1E7]/50 px-4 py-3">
+          {[1, 2, 3, 4].map((col) => (
+            <div key={col} className="flex items-center gap-2">
+              <div className="h-3.5 w-3.5 shrink-0 rounded-[4px] bg-[#DDD6C5]" />
+              <div className="h-2.5 w-20 rounded-full bg-[#DDD6C5]" />
+            </div>
+          ))}
+        </div>
+
+        {/* Aligned cell skeleton rows */}
+        <div className="divide-y divide-[#EDE5D4]">
+          {Array.from({ length: rows }).map((_, i) => (
+            <div key={i} className="grid grid-cols-4 items-center gap-4 px-4 py-3">
+              <div className="flex items-center gap-2">
+                <div className="h-3.5 w-3.5 shrink-0 rounded-[4px] bg-[#EDE5D4]" />
+                <div className="h-2.5 w-24 rounded-full bg-[#EDE5D4]" />
+              </div>
+              <div>
+                <div className="h-2.5 w-32 rounded-full bg-[#EDE5D4]" />
+              </div>
+              <div>
+                <div className="h-2.5 w-20 rounded-full bg-[#EDE5D4]" />
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="h-3.5 w-3.5 shrink-0 rounded-full bg-[#EDE5D4]" />
+                <div className="h-2.5 w-24 rounded-full bg-[#EDE5D4]" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
