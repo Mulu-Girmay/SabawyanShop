@@ -19,4 +19,5 @@ export { default as PageHeader } from './PageHeader';
 export { default as ListingCard } from './ListingCard';
 export { default as TeletStripe } from './TeletStripe';
 export { default as PublicHeader } from './PublicHeader';
+export { default as Sidebar } from './Sidebar';
 export * from './Skeleton';

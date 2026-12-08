@@ -71,13 +71,16 @@ export const router = createBrowserRouter([
       { path: '/seller/listings/new', lazy: page(() => import('../../features/seller/pages/ListingFormPage')) },
       { path: '/seller/listings/:id/edit', lazy: page(() => import('../../features/seller/pages/ListingFormPage')) },
       { path: '/seller/settings', lazy: page(() => import('../../features/seller/pages/ShopSettingsPage')) },
-      // Phase 2, 3 & 4 Seller routes to be built on "continue":
-      // /seller/orders, /seller/orders/:id, /seller/fees, /seller/listings/:id/availability,
-      // /seller/rentals, /seller/rentals/:id, /seller/custom, /seller/custom/:id, /seller/contacts, /seller/reviews
+      { path: '/seller/orders', lazy: page(() => import('../../features/seller/pages/SellerOrdersPage')) },
+      { path: '/seller/orders/:id', lazy: page(() => import('../../features/seller/pages/SellerOrderDetailPage')) },
+      { path: '/seller/fees', lazy: page(() => import('../../features/seller/pages/FeeLedgerPage')) },
+      // Phase 3 & 4 Seller routes to be built on "continue":
+      // /seller/listings/:id/availability, /seller/rentals, /seller/rentals/:id,
+      // /seller/custom, /seller/custom/:id, /seller/contacts, /seller/reviews
     ],
   },
 
-  // Admin (Phase 1 — admin role + 2FA verified)
+  // Admin (Phase 1 & 2 — admin role + 2FA verified)
   {
     element: <RequireAuth><RequireRole role="admin"><AdminLayout /></RequireRole></RequireAuth>,
     children: [
@@ -89,9 +92,12 @@ export const router = createBrowserRouter([
       { path: '/admin/sellers/:id', lazy: page(() => import('../../features/admin/pages/SellerDetailPage')) },
       { path: '/admin/listings', lazy: page(() => import('../../features/admin/pages/ListingsPage')) },
       { path: '/admin/categories', lazy: page(() => import('../../features/admin/pages/CategoriesPage')) },
-      // Phase 2, 3 & 4 Admin routes to be built on "continue":
-      // /admin/orders, /admin/finance, /admin/settings, /admin/rentals, /admin/custom,
-      // /admin/disputes, /admin/disputes/:id, /admin/reports, /admin/content, /admin/audit, /admin/staff
+      { path: '/admin/orders', lazy: page(() => import('../../features/admin/pages/OrdersPage')) },
+      { path: '/admin/finance', lazy: page(() => import('../../features/admin/pages/FinancePage')) },
+      { path: '/admin/settings', lazy: page(() => import('../../features/admin/pages/SettingsPage')) },
+      // Phase 3 & 4 Admin routes to be built on "continue":
+      // /admin/rentals, /admin/custom, /admin/disputes, /admin/disputes/:id,
+      // /admin/reports, /admin/content, /admin/audit, /admin/staff
     ],
   },
 
