@@ -1,21 +1,32 @@
 import nodemailer from "nodemailer";
 import logger from "./logger.js";
 
-// Create transporter
-const transporter = nodemailer.createTransport({
-  host: process.env.EMAIL_HOST || "smtp.gmail.com",
-  port: parseInt(process.env.EMAIL_PORT) || 587,
-  secure: process.env.EMAIL_SECURE === "true",
-  auth: {
-    user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
-  },
-});
+// Create transporter lazily so missing SMTP config in dev/test doesn't crash boot
+const createTransporter = () => {
+  if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+    return null;
+  }
+  return nodemailer.createTransport({
+    host: process.env.EMAIL_HOST || "smtp.gmail.com",
+    port: parseInt(process.env.EMAIL_PORT, 10) || 587,
+    secure: process.env.EMAIL_SECURE === "true",
+    auth: {
+      user: process.env.EMAIL_USER,
+      pass: process.env.EMAIL_PASS,
+    },
+  });
+};
 
 export const sendEmail = async (options) => {
   try {
+    const transporter = createTransporter();
+    if (!transporter) {
+      logger.info(`[Email-Dev] To: ${options.to} | Subject: ${options.subject}`);
+      return { messageId: `dev-${Date.now()}`, simulated: true };
+    }
+
     const mailOptions = {
-      from: `CollabCart <${process.env.EMAIL_USER}>`,
+      from: `SabawyanShop <${process.env.EMAIL_USER}>`,
       to: options.to,
       subject: options.subject,
       html: options.html,
@@ -32,6 +43,7 @@ export const sendEmail = async (options) => {
 };
 
 export const sendWelcomeEmail = async (email, username) => {
+  if (!email) return;
   const html = `
     <!DOCTYPE html>
     <html>
@@ -39,31 +51,23 @@ export const sendWelcomeEmail = async (email, username) => {
       <style>
         body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
         .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: #6C63FF; color: white; padding: 20px; text-align: center; }
+        .header { background: #1e4d2b; color: white; padding: 20px; text-align: center; }
         .content { padding: 20px; background: #f9f9f9; }
-        .button { display: inline-block; padding: 10px 20px; background: #6C63FF; color: white; text-decoration: none; border-radius: 5px; }
+        .button { display: inline-block; padding: 10px 20px; background: #1e4d2b; color: white; text-decoration: none; border-radius: 5px; }
       </style>
     </head>
     <body>
       <div class="container">
         <div class="header">
-          <h1>Welcome to CollabCart! 🎉</h1>
+          <h1>Welcome to SabawyanShop!</h1>
         </div>
         <div class="content">
           <h2>Hello ${username}!</h2>
-          <p>Welcome to CollabCart - where shopping meets community!</p>
-          <p>Here's what you can do:</p>
-          <ul>
-            <li>🛍️ Discover amazing products</li>
-            <li>👥 Start or join group buys for discounts</li>
-            <li>💬 Chat with sellers directly</li>
-            <li>❤️ Follow your favorite sellers and products</li>
-            <li>📱 Share products with friends</li>
-          </ul>
+          <p>Welcome to SabawyanShop - Ethiopia's cultural marketplace for buying, selling, renting, and custom-tailored heritage items.</p>
           <p>
-            <a href="${process.env.CLIENT_URL}" class="button">Start Shopping</a>
+            <a href="${process.env.CLIENT_URL || ""}" class="button">Explore SabawyanShop</a>
           </p>
-          <p>Happy shopping!<br>The CollabCart Team</p>
+          <p>Warm regards,<br>The SabawyanShop Team</p>
         </div>
       </div>
     </body>
@@ -72,7 +76,7 @@ export const sendWelcomeEmail = async (email, username) => {
 
   await sendEmail({
     to: email,
-    subject: "Welcome to CollabCart!",
+    subject: "Welcome to SabawyanShop!",
     html,
   });
 };

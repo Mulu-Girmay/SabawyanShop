@@ -11,7 +11,6 @@ import { authenticate } from "../middleware/auth.js";
 
 const router = express.Router();
 
-// All chat routes require authentication
 router.use(authenticate);
 
 router.post("/messages", sendMessage);

@@ -5,7 +5,6 @@ import User from "../models/User.js";
 
 export const register = async (req, res, next) => {
   try {
-    // Validate input
     const { error } = validateRegistration(req.body);
     if (error) {
       return res.status(400).json({
@@ -29,7 +28,6 @@ export const register = async (req, res, next) => {
 
 export const login = async (req, res, next) => {
   try {
-    // Validate input
     const { error } = validateLogin(req.body);
     if (error) {
       return res.status(400).json({
@@ -38,12 +36,12 @@ export const login = async (req, res, next) => {
       });
     }
 
-    const { email, password } = req.body;
-    const result = await authService.login(email, password);
+    const identifier = req.body.identifier || req.body.email || req.body.phone;
+    const result = await authService.login(identifier, req.body.password);
 
     res.json({
       success: true,
-      message: "Login successful",
+      message: result.requires2FA ? "2FA code required" : "Login successful",
       data: result,
     });
   } catch (error) {
@@ -52,10 +50,77 @@ export const login = async (req, res, next) => {
   }
 };
 
+export const verify2FA = async (req, res, next) => {
+  try {
+    const { tempToken, code } = req.body;
+    if (!tempToken || !code) {
+      return res.status(400).json({
+        success: false,
+        error: "tempToken and code are required",
+      });
+    }
+    const result = await authService.verifyAdmin2FA(tempToken, code);
+    res.json({
+      success: true,
+      message: "2FA verified",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const toggleAdmin2FA = async (req, res, next) => {
+  try {
+    if (!req.user.isAdmin) {
+      return res.status(403).json({ success: false, error: "Admin access required" });
+    }
+    const { enabled } = req.body;
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { "adminSecurity.twoFactorEnabled": Boolean(enabled) },
+      { new: true },
+    ).select("-password");
+
+    res.json({
+      success: true,
+      message: `Admin 2FA ${enabled ? "enabled" : "disabled"}`,
+      data: { twoFactorEnabled: user.adminSecurity?.twoFactorEnabled },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const sendOtp = async (req, res, next) => {
+  try {
+    const { phone } = req.body;
+    if (!phone) {
+      return res.status(400).json({ success: false, error: "Phone number is required" });
+    }
+    const result = await authService.sendPhoneOtp(phone);
+    res.json({ success: true, ...result });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const verifyOtp = async (req, res, next) => {
+  try {
+    const { phone, otp } = req.body;
+    if (!phone || !otp) {
+      return res.status(400).json({ success: false, error: "Phone and OTP are required" });
+    }
+    const result = await authService.verifyPhoneOtp(phone, otp);
+    res.json({ success: true, message: "Phone verified", data: result });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export const refreshToken = async (req, res, next) => {
   try {
     const { refreshToken } = req.body;
-
     if (!refreshToken) {
       return res.status(400).json({
         success: false,
@@ -76,7 +141,6 @@ export const refreshToken = async (req, res, next) => {
 };
 
 export const logout = async (req, res) => {
-  // Client-side will remove tokens
   res.json({
     success: true,
     message: "Logged out successfully",
@@ -85,20 +149,18 @@ export const logout = async (req, res) => {
 
 export const forgotPassword = async (req, res, next) => {
   try {
-    const { email } = req.body;
-
-    if (!email) {
+    const identifier = req.body.email || req.body.phone || req.body.identifier;
+    if (!identifier) {
       return res.status(400).json({
         success: false,
-        error: "Email required",
+        error: "Email or phone is required",
       });
     }
 
-    await authService.forgotPassword(email);
-
+    const result = await authService.forgotPassword(identifier);
     res.json({
       success: true,
-      message: "Password reset email sent",
+      ...result,
     });
   } catch (error) {
     logger.error("Forgot password controller error:", error);
@@ -109,7 +171,6 @@ export const forgotPassword = async (req, res, next) => {
 export const resetPassword = async (req, res, next) => {
   try {
     const { token, password } = req.body;
-
     if (!token || !password) {
       return res.status(400).json({
         success: false,
@@ -163,6 +224,7 @@ export const verifyEmail = async (req, res, next) => {
     }
 
     user.emailVerified = true;
+    user.isVerified = true;
     user.emailVerificationToken = undefined;
     await user.save();
 

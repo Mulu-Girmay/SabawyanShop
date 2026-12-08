@@ -1,5 +1,5 @@
 import { v2 as cloudinary } from "cloudinary";
-import streamifier from "streamifier";
+import { Readable } from "stream";
 import logger from "../utils/logger.js";
 
 cloudinary.config({
@@ -11,7 +11,7 @@ cloudinary.config({
 export const uploadToCloudinary = (fileBuffer, options = {}) => {
   return new Promise((resolve, reject) => {
     const uploadOptions = {
-      folder: options.folder || "collabcart",
+      folder: options.folder || "sabawyanshop",
       resource_type: "auto",
       ...options,
     };
@@ -28,7 +28,7 @@ export const uploadToCloudinary = (fileBuffer, options = {}) => {
       },
     );
 
-    streamifier.createReadStream(fileBuffer).pipe(uploadStream);
+    Readable.from(fileBuffer).pipe(uploadStream);
   });
 };
 

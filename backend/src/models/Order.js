@@ -7,6 +7,10 @@ const orderSchema = new mongoose.Schema(
       required: true,
       unique: true,
     },
+    parentOrderNumber: {
+      type: String,
+      index: true,
+    },
     buyer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
@@ -24,6 +28,11 @@ const orderSchema = new mongoose.Schema(
           ref: "Product",
           required: true,
         },
+        variantId: {
+          type: mongoose.Schema.Types.ObjectId,
+          default: null,
+        },
+        variantLabel: String,
         name: String,
         price: Number,
         quantity: Number,
@@ -47,9 +56,21 @@ const orderSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    platformFee: {
+      type: Number,
+      default: 0,
+    },
+    feeRate: {
+      type: Number,
+      default: 0,
+    },
     total: {
       type: Number,
       required: true,
+    },
+    currency: {
+      type: String,
+      default: "ETB",
     },
     groupBuy: {
       type: mongoose.Schema.Types.ObjectId,
@@ -59,9 +80,12 @@ const orderSchema = new mongoose.Schema(
       type: String,
       enum: [
         "pending",
+        "paid",
+        "confirmed",
         "processing",
         "shipped",
         "delivered",
+        "completed",
         "cancelled",
         "refunded",
       ],
@@ -69,40 +93,89 @@ const orderSchema = new mongoose.Schema(
     },
     paymentStatus: {
       type: String,
-      enum: ["pending", "paid", "failed", "refunded"],
+      enum: ["pending", "marked_paid", "paid", "confirmed", "failed", "refunded"],
       default: "pending",
     },
     paymentMethod: {
       type: String,
-      enum: ["card", "paypal", "bank_transfer", "wallet"],
+      enum: [
+        "cash",
+        "bank_transfer",
+        "telebirr",
+        "remittance",
+        "other",
+        "card",
+        "paypal",
+        "wallet",
+      ],
       required: true,
     },
     paymentDetails: {
       transactionId: String,
       paymentIntent: String,
       paymentMethodId: String,
+      paymentId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Payment",
+      },
+    },
+    deliveryType: {
+      type: String,
+      enum: ["delivery", "pickup", "meetup"],
+      default: "delivery",
+    },
+    deliveryArea: String,
+    isInternational: {
+      type: Boolean,
+      default: false,
     },
     shippingAddress: {
       name: String,
       address: String,
+      subCity: String,
       city: String,
+      region: String,
       state: String,
       country: String,
       postalCode: String,
+      landmark: String,
+      mapPin: {
+        lat: Number,
+        lng: Number,
+      },
       phone: String,
     },
     trackingNumber: String,
     trackingCompany: String,
     estimatedDelivery: Date,
     deliveredAt: Date,
+    buyerConfirmedAt: Date,
+    completedAt: Date,
+    autoCompleteAt: Date,
     cancelledAt: Date,
     cancellationReason: String,
+    returnRequest: {
+      status: {
+        type: String,
+        enum: ["none", "requested", "approved", "rejected", "completed"],
+        default: "none",
+      },
+      reason: String,
+      evidence: [String],
+      requestedAt: Date,
+      resolvedAt: Date,
+      note: String,
+    },
     notes: String,
     buyerComments: String,
     sellerComments: String,
     history: [
       {
         status: String,
+        actor: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "User",
+        },
         timestamp: {
           type: Date,
           default: Date.now,
@@ -116,7 +189,6 @@ const orderSchema = new mongoose.Schema(
   },
 );
 
-// Pre-save middleware to generate order number
 orderSchema.pre("save", async function () {
   if (this.isNew && !this.orderNumber) {
     const date = new Date();
@@ -126,12 +198,12 @@ orderSchema.pre("save", async function () {
     const random = Math.floor(Math.random() * 10000)
       .toString()
       .padStart(4, "0");
-    this.orderNumber = `COLLAB-${year}${month}${day}-${random}`;
+    this.orderNumber = `SAB-${year}${month}${day}-${random}`;
   }
 });
 
-// Indexes
 orderSchema.index({ orderNumber: 1 });
+orderSchema.index({ parentOrderNumber: 1 });
 orderSchema.index({ buyer: 1 });
 orderSchema.index({ seller: 1 });
 orderSchema.index({ status: 1 });

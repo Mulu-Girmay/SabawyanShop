@@ -1,4 +1,5 @@
 import User from "../models/User.js";
+import Product from "../models/Product.js";
 import { uploadToCloudinary } from "../config/cloudinary.js";
 import logger from "../utils/logger.js";
 import Notification from "../models/Notification.js";
@@ -10,7 +11,7 @@ export const getProfile = async (req, res, next) => {
 
     const user = await User.findOne({ username })
       .select(
-        "-password -emailVerificationToken -resetPasswordToken -resetPasswordExpire",
+        "-password -emailVerificationToken -resetPasswordToken -resetPasswordExpire -phoneOtpHash -phoneOtpExpire",
       )
       .populate("followers", "username fullName avatar")
       .populate("following", "username fullName avatar");
@@ -22,11 +23,10 @@ export const getProfile = async (req, res, next) => {
       });
     }
 
-    // Check if current user is following this user
     let isFollowing = false;
     if (req.user) {
       const currentUser = await User.findById(req.user.id);
-      isFollowing = currentUser.following.includes(user._id);
+      isFollowing = currentUser?.following?.includes(user._id) || false;
     }
 
     res.json({
@@ -44,16 +44,22 @@ export const getProfile = async (req, res, next) => {
 
 export const updateProfile = async (req, res, next) => {
   try {
-    const updates = {
-      fullName: req.body.fullName,
-      bio: req.body.bio,
-      preferences: req.body.preferences,
-    };
+    const allowedFields = [
+      "fullName",
+      "bio",
+      "language",
+      "preferredCurrency",
+      "calendarPreference",
+      "preferences",
+      "addresses",
+    ];
 
-    // Remove undefined values
-    Object.keys(updates).forEach(
-      (key) => updates[key] === undefined && delete updates[key],
-    );
+    const updates = {};
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    }
 
     const user = await User.findByIdAndUpdate(req.user.id, updates, {
       new: true,
@@ -67,6 +73,171 @@ export const updateProfile = async (req, res, next) => {
     });
   } catch (error) {
     logger.error("Update profile error:", error);
+    next(error);
+  }
+};
+
+export const updateAddresses = async (req, res, next) => {
+  try {
+    const { addresses } = req.body;
+    if (!Array.isArray(addresses)) {
+      return res.status(400).json({
+        success: false,
+        error: "addresses must be an array",
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user.id,
+      { addresses },
+      { new: true, runValidators: true },
+    ).select("addresses");
+
+    res.json({
+      success: true,
+      message: "Addresses updated",
+      data: user.addresses,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addAddress = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) {
+      return res.status(404).json({ success: false, error: "User not found" });
+    }
+
+    if (req.body.isDefault) {
+      for (const addr of user.addresses) {
+        addr.isDefault = false;
+      }
+    }
+
+    user.addresses.push(req.body);
+    await user.save();
+
+    res.status(201).json({
+      success: true,
+      message: "Address added",
+      data: user.addresses,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getWishlist = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user.id)
+      .select("wishlist savedProducts")
+      .populate({
+        path: "wishlist.product",
+        select: "title titleAm price discountPrice rentalTerms images mode condition isActive quantity",
+      })
+      .populate({
+        path: "savedProducts",
+        select: "title titleAm price discountPrice rentalTerms images mode condition isActive quantity",
+      });
+
+    res.json({
+      success: true,
+      data: {
+        wishlist: user?.wishlist || [],
+        savedProducts: user?.savedProducts || [],
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const addToWishlist = async (req, res, next) => {
+  try {
+    const { productId } = req.params;
+    const { notifyWhenAvailable = false } = req.body || {};
+
+    const product = await Product.findById(productId);
+    if (!product) {
+      return res.status(404).json({ success: false, error: "Listing not found" });
+    }
+
+    const user = await User.findById(req.user.id);
+    const existing = user.wishlist.find(
+      (item) => item.product.toString() === productId,
+    );
+
+    if (existing) {
+      existing.notifyWhenAvailable = Boolean(notifyWhenAvailable);
+    } else {
+      user.wishlist.push({
+        product: productId,
+        notifyWhenAvailable: Boolean(notifyWhenAvailable),
+      });
+    }
+
+    if (!user.savedProducts.some((id) => id.toString() === productId)) {
+      user.savedProducts.push(productId);
+    }
+
+    await user.save();
+
+    res.status(201).json({
+      success: true,
+      message: notifyWhenAvailable
+        ? "Added to wishlist with availability notifications enabled"
+        : "Added to wishlist",
+      data: user.wishlist,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const removeFromWishlist = async (req, res, next) => {
+  try {
+    const { productId } = req.params;
+    await User.findByIdAndUpdate(req.user.id, {
+      $pull: {
+        wishlist: { product: productId },
+        savedProducts: productId,
+      },
+    });
+
+    res.json({
+      success: true,
+      message: "Removed from wishlist",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const blockUser = async (req, res, next) => {
+  try {
+    const { userId } = req.params;
+    if (userId === req.user.id) {
+      return res.status(400).json({ success: false, error: "Cannot block yourself" });
+    }
+    await User.findByIdAndUpdate(req.user.id, {
+      $addToSet: { blockedUsers: userId },
+    });
+    res.json({ success: true, message: "User blocked" });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const unblockUser = async (req, res, next) => {
+  try {
+    const { userId } = req.params;
+    await User.findByIdAndUpdate(req.user.id, {
+      $pull: { blockedUsers: userId },
+    });
+    res.json({ success: true, message: "User unblocked" });
+  } catch (error) {
     next(error);
   }
 };
@@ -125,7 +296,6 @@ export const followUser = async (req, res, next) => {
     }
 
     const currentUser = await User.findById(currentUserId);
-
     if (currentUser.following.includes(userId)) {
       return res.status(400).json({
         success: false,
@@ -133,16 +303,13 @@ export const followUser = async (req, res, next) => {
       });
     }
 
-    // Add to following/followers
     await User.findByIdAndUpdate(currentUserId, {
       $push: { following: userId },
     });
-
     await User.findByIdAndUpdate(userId, {
       $push: { followers: currentUserId },
     });
 
-    // Create notification
     await Notification.create({
       recipient: userId,
       sender: currentUserId,
@@ -174,7 +341,6 @@ export const unfollowUser = async (req, res, next) => {
     }
 
     const currentUser = await User.findById(currentUserId);
-
     if (!currentUser.following.includes(userId)) {
       return res.status(400).json({
         success: false,
@@ -185,7 +351,6 @@ export const unfollowUser = async (req, res, next) => {
     await User.findByIdAndUpdate(currentUserId, {
       $pull: { following: userId },
     });
-
     await User.findByIdAndUpdate(userId, {
       $pull: { followers: currentUserId },
     });
@@ -212,38 +377,31 @@ export const searchUsers = async (req, res, next) => {
     }
 
     const skip = (page - 1) * limit;
-
-    const users = await User.find({
+    const filter = {
       $or: [
         { username: { $regex: query, $options: "i" } },
         { fullName: { $regex: query, $options: "i" } },
         { "sellerProfile.storeName": { $regex: query, $options: "i" } },
+        { "sellerProfile.shopName": { $regex: query, $options: "i" } },
       ],
       isActive: true,
-    })
-      .select(
-        "username fullName avatar isSeller sellerProfile isVerified followers",
-      )
-      .limit(parseInt(limit))
+    };
+
+    const users = await User.find(filter)
+      .select("username fullName avatar isSeller sellerProfile isVerified followers")
+      .limit(parseInt(limit, 10))
       .skip(skip)
       .sort({ followers: -1 });
 
-    const total = await User.countDocuments({
-      $or: [
-        { username: { $regex: query, $options: "i" } },
-        { fullName: { $regex: query, $options: "i" } },
-        { "sellerProfile.storeName": { $regex: query, $options: "i" } },
-      ],
-      isActive: true,
-    });
+    const total = await User.countDocuments(filter);
 
     res.json({
       success: true,
       data: users,
       pagination: {
         total,
-        page: parseInt(page),
-        limit: parseInt(limit),
+        page: parseInt(page, 10),
+        limit: parseInt(limit, 10),
         pages: Math.ceil(total / limit),
       },
     });
@@ -255,19 +413,14 @@ export const searchUsers = async (req, res, next) => {
 
 export const getSuggestions = async (req, res, next) => {
   try {
-    const currentUser = await User.findById(req.user.id).select(
-      "following interests",
-    );
+    const currentUser = await User.findById(req.user.id).select("following");
 
-    // Get users not followed and not self
-    // Use $and to combine both _id conditions — duplicate keys in a single
-    // object silently drop the first one in JS, so we must use $and here
     const suggestions = await User.aggregate([
       {
         $match: {
           $and: [
             { _id: { $ne: new mongoose.Types.ObjectId(req.user.id) } },
-            { _id: { $nin: currentUser.following } },
+            { _id: { $nin: currentUser?.following || [] } },
           ],
           isActive: true,
         },
@@ -276,7 +429,7 @@ export const getSuggestions = async (req, res, next) => {
         $addFields: {
           score: {
             $add: [
-              { $multiply: [{ $size: "$followers" }, 0.5] },
+              { $multiply: [{ $size: { $ifNull: ["$followers", []] } }, 0.5] },
               { $cond: [{ $eq: ["$isVerified", true] }, 10, 0] },
             ],
           },
@@ -291,7 +444,7 @@ export const getSuggestions = async (req, res, next) => {
           avatar: 1,
           isVerified: 1,
           isSeller: 1,
-          followers: { $size: "$followers" },
+          followers: { $size: { $ifNull: ["$followers", []] } },
         },
       },
     ]);

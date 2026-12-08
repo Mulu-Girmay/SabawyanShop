@@ -7,42 +7,65 @@ import morgan from "morgan";
 import compression from "compression";
 import { createServer } from "http";
 import { Server } from "socket.io";
-import { errorHandler } from "./middleware/errorHandler.js";
-import { authenticate } from "./middleware/auth.js";
-import chatSocket from "./sockets/chat.socket.js";
-import logger from "./utils/logger.js";
 import jwt from "jsonwebtoken";
-import connectDB from "./config/database.js";
+import mongoose from "mongoose";
+
+import { errorHandler } from "./middleware/errorHandler.js";
+import chatSocket from "./sockets/chat.socket.js";
+import { setIO } from "./services/realtime.js";
+import { getSetting } from "./services/settings.service.js";
+import User from "./models/User.js";
+import logger from "./utils/logger.js";
 
 // Import routes
 import authRoutes from "./routes/auth.routes.js";
 import userRoutes from "./routes/user.routes.js";
+import sellerRoutes from "./routes/seller.routes.js";
+import {
+  categoryRouter,
+  cultureRouter,
+  regionRouter,
+  occasionRouter,
+  collectionRouter,
+  contentRouter,
+} from "./routes/taxonomy.routes.js";
 import productRoutes from "./routes/product.routes.js";
-import socialRoutes from "./routes/social.routes.js";
-import groupBuyRoutes from "./routes/groupbuy.routes.js";
+import cartRoutes from "./routes/cart.routes.js";
 import orderRoutes from "./routes/order.routes.js";
+import bookingRoutes from "./routes/booking.routes.js";
+import paymentRoutes from "./routes/payment.routes.js";
+import feeRoutes from "./routes/fee.routes.js";
+import sellerContactRoutes from "./routes/sellerContact.routes.js";
+import customRequestRoutes from "./routes/customRequest.routes.js";
+import measurementsRoutes from "./routes/measurements.routes.js";
+import conversationRoutes from "./routes/conversation.routes.js";
 import chatRoutes from "./routes/chat.routes.js";
+import reviewRoutes from "./routes/review.routes.js";
+import disputeRoutes from "./routes/dispute.routes.js";
 import notificationRoutes from "./routes/notification.routes.js";
 import adminRoutes from "./routes/admin.routes.js";
-import cartRoutes from "./routes/cart.routes.js";
 
 const app = express();
 const httpServer = createServer(app);
 
+const ALLOWED_ORIGINS = [
+  process.env.CLIENT_URL?.replace(/\/$/, ""),
+  "http://localhost:5173",
+  "http://localhost:3000",
+  "http://127.0.0.1:5173",
+].filter(Boolean);
+
+const corsOriginCheck = (origin, callback) => {
+  if (!origin) return callback(null, true);
+  const cleanOrigin = origin.replace(/\/$/, "");
+  if (ALLOWED_ORIGINS.includes(cleanOrigin)) return callback(null, true);
+  callback(new Error(`CORS: origin ${origin} not allowed`));
+};
+
 // Socket.io setup
 const io = new Server(httpServer, {
   cors: {
-    origin: (origin, callback) => {
-      if (!origin) return callback(null, true);
-      const allowed = [
-        process.env.CLIENT_URL,
-        "http://localhost:5173",
-        "http://localhost:3000",
-        "http://127.0.0.1:5173",
-      ].filter(Boolean);
-      if (allowed.includes(origin)) return callback(null, true);
-      callback(new Error(`CORS: origin ${origin} not allowed`));
-    },
+    origin: corsOriginCheck,
     credentials: true,
     methods: ["GET", "POST"],
   },
@@ -50,55 +73,99 @@ const io = new Server(httpServer, {
   pingInterval: 25000,
 });
 
-connectDB();
+setIO(io);
 
 app.use(helmet());
-
-const ALLOWED_ORIGINS = [
-  process.env.CLIENT_URL,
-  "http://localhost:5173",
-  "http://localhost:3000",
-  "http://127.0.0.1:5173",
-].filter(Boolean);
-
 app.use(
   cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (mobile apps, curl, Postman)
-      if (!origin) return callback(null, true);
-      if (ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
-      callback(new Error(`CORS: origin ${origin} not allowed`));
-    },
+    origin: corsOriginCheck,
     credentials: true,
     optionsSuccessStatus: 200,
   }),
 );
 app.use(compression());
-app.use(morgan("dev"));
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+if (process.env.NODE_ENV !== "test") {
+  app.use(morgan("dev"));
+}
+app.use(express.json({ limit: "25mb" }));
+app.use(express.urlencoded({ extended: true, limit: "25mb" }));
 
 // Health check
 app.get("/health", (req, res) => {
   res.json({
     status: "ok",
+    service: "SabawyanShop API",
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
-    environment: process.env.NODE_ENV,
+    environment: process.env.NODE_ENV || "development",
   });
+});
+
+app.get("/", (req, res) => {
+  res.json({
+    message: "SabawyanShop Cultural Marketplace API",
+    version: "1.0.0",
+    endpoints: {
+      health: "/health",
+      api: "/api/v1",
+    },
+  });
+});
+
+// Maintenance mode check (FR-47)
+app.use("/api/v1", async (req, res, next) => {
+  if (
+    mongoose.connection.readyState !== 1 ||
+    req.path.startsWith("/auth") ||
+    req.path.startsWith("/admin")
+  ) {
+    return next();
+  }
+  try {
+    const maintenance = await getSetting("maintenanceMode");
+    if (maintenance === true) {
+      return res.status(503).json({
+        success: false,
+        error: "Platform is currently in maintenance mode",
+      });
+    }
+  } catch {
+    // Allow requests if settings lookup isn't ready
+  }
+  next();
 });
 
 // API Routes
 app.use("/api/v1/auth", authRoutes);
 app.use("/api/v1/users", userRoutes);
+app.use("/api/v1/sellers", sellerRoutes);
+
+app.use("/api/v1/categories", categoryRouter);
+app.use("/api/v1/cultures", cultureRouter);
+app.use("/api/v1/regions", regionRouter);
+app.use("/api/v1/occasions", occasionRouter);
+app.use("/api/v1/collections", collectionRouter);
+app.use("/api/v1/content", contentRouter);
+
 app.use("/api/v1/products", productRoutes);
-app.use("/api/v1/social", socialRoutes);
-app.use("/api/v1/group-buy", groupBuyRoutes);
+app.use("/api/v1/listings", productRoutes);
+
+app.use("/api/v1/cart", cartRoutes);
 app.use("/api/v1/orders", orderRoutes);
+app.use("/api/v1/bookings", bookingRoutes);
+app.use("/api/v1/payments", paymentRoutes);
+app.use("/api/v1/fees", feeRoutes);
+
+app.use("/api/v1/seller-contacts", sellerContactRoutes);
+app.use("/api/v1/custom-requests", customRequestRoutes);
+app.use("/api/v1/measurements", measurementsRoutes);
+
+app.use("/api/v1/conversations", conversationRoutes);
 app.use("/api/v1/chat", chatRoutes);
+app.use("/api/v1/reviews", reviewRoutes);
+app.use("/api/v1/disputes", disputeRoutes);
 app.use("/api/v1/notifications", notificationRoutes);
 app.use("/api/v1/admin", adminRoutes);
-app.use("/api/v1/cart", cartRoutes);
 
 // 404 handler
 app.use((req, res) => {
@@ -111,49 +178,43 @@ app.use((req, res) => {
 // Global error handler
 app.use(errorHandler);
 
-// Socket.io handlers
-io.use((socket, next) => {
-  const token = socket.handshake.auth.token;
+// Socket.io authentication & authorization
+io.use(async (socket, next) => {
+  const token =
+    socket.handshake.auth?.token ||
+    socket.handshake.headers?.authorization?.replace(/^Bearer\s+/i, "");
+
   if (!token) {
     return next(new Error("Authentication required"));
   }
 
   try {
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    socket.userId = decoded.id;
-    socket.username = decoded.username;
+    if (decoded.purpose === "2fa_pending") {
+      return next(new Error("2FA verification pending"));
+    }
+
+    const user = await User.findById(decoded.id).select(
+      "username isSeller isAdmin isActive status roles",
+    );
+    if (!user || !user.isActive || user.status === "suspended") {
+      return next(new Error("User account inactive or suspended"));
+    }
+
+    socket.userId = user._id.toString();
+    socket.username = user.username;
+    socket.isSeller = Boolean(user.isSeller);
+    socket.isAdmin = Boolean(user.isAdmin);
     next();
-  } catch (error) {
+  } catch {
     next(new Error("Invalid token"));
   }
 });
 
 io.on("connection", (socket) => {
-  logger.info(`User connected: ${socket.userId}`);
-
-  // Join user's personal room
+  logger.info(`Socket connected: ${socket.userId}`);
   socket.join(`user:${socket.userId}`);
-
-  // Handle chat messages
   chatSocket(io, socket);
-
-  // Handle typing indicators
-  socket.on("typing", (data) => {
-    socket.to(`user:${data.receiverId}`).emit("typing", {
-      senderId: socket.userId,
-      username: socket.username,
-    });
-  });
-
-  socket.on("stop-typing", (data) => {
-    socket.to(`user:${data.receiverId}`).emit("stop-typing", {
-      senderId: socket.userId,
-    });
-  });
-
-  socket.on("disconnect", () => {
-    logger.info(`User disconnected: ${socket.userId}`);
-  });
 });
 
 export { app, httpServer, io };

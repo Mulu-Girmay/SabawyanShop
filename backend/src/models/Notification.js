@@ -21,6 +21,15 @@ const notificationSchema = new mongoose.Schema(
         "post",
         "group_buy",
         "order",
+        "rental",
+        "booking",
+        "custom_request",
+        "payment",
+        "dispute",
+        "chat",
+        "seller",
+        "review",
+        "wishlist",
         "promotion",
         "system",
       ],
@@ -42,9 +51,7 @@ const notificationSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
-    readAt: {
-      type: Date,
-    },
+    readAt: Date,
     dismissed: {
       type: Boolean,
       default: false,
@@ -57,26 +64,26 @@ const notificationSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    smsSent: {
+      type: Boolean,
+      default: false,
+    },
     priority: {
       type: String,
       enum: ["low", "medium", "high", "urgent"],
       default: "medium",
     },
-    expiresAt: {
-      type: Date,
-    },
+    expiresAt: Date,
   },
   {
     timestamps: true,
   },
 );
 
-// Indexes
 notificationSchema.index({ recipient: 1, createdAt: -1 });
 notificationSchema.index({ read: 1 });
 notificationSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 
-// Virtual for time ago
 notificationSchema.virtual("timeAgo").get(function () {
   const diff = Date.now() - this.createdAt.getTime();
   const minutes = Math.floor(diff / 60000);

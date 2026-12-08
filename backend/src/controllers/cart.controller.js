@@ -1,11 +1,9 @@
 import CartItem from "../models/CartItem.js";
 import Product from "../models/Product.js";
+import { attachCurrencyConversions, convertEtbPrices } from "../utils/currency.js";
+import { getSetting } from "../services/settings.service.js";
 import logger from "../utils/logger.js";
 
-/**
- * GET /api/v1/cart
- * Returns the authenticated user's cart with populated product details.
- */
 export const getCart = async (req, res, next) => {
   try {
     const userId = req.user.id;
@@ -13,33 +11,72 @@ export const getCart = async (req, res, next) => {
     const items = await CartItem.find({ user: userId })
       .populate(
         "product",
-        "title price discountPrice images quantity isActive seller",
+        "title titleAm price discountPrice images quantity mode variants isActive moderationStatus seller deliveryOptions acceptedPaymentMethods",
       )
       .sort({ createdAt: -1 });
 
-    // Filter out items whose product was deleted / deactivated
-    const activeItems = items.filter((item) => item.product?.isActive);
+    const activeItems = items.filter(
+      (item) =>
+        item.product?.isActive &&
+        item.product?.moderationStatus === "approved" &&
+        ["sale", "both"].includes(item.product?.mode || "sale"),
+    );
 
-    // Calculate totals
-    const subtotal = activeItems.reduce((sum, item) => {
-      const price = item.product.discountPrice || item.product.price;
-      return sum + price * item.quantity;
-    }, 0);
+    const rates = await getSetting("exchangeRates");
 
-    const shippingCost = subtotal > 100 ? 0 : subtotal > 0 ? 10 : 0;
-    const tax = subtotal * 0.1;
-    const total = subtotal + shippingCost + tax;
+    // Group items by seller for multi-seller checkout clarity (FR-12)
+    const sellerMap = new Map();
+    let subtotal = 0;
+
+    for (const item of activeItems) {
+      const prod = item.product;
+      let unitPrice = prod.discountPrice || prod.price;
+      if (item.variantId && Array.isArray(prod.variants)) {
+        const variant = prod.variants.id(item.variantId);
+        if (variant?.salePrice !== undefined) unitPrice = variant.salePrice;
+      }
+
+      const lineTotal = unitPrice * item.quantity;
+      subtotal += lineTotal;
+
+      const sellerId = prod.seller.toString();
+      if (!sellerMap.has(sellerId)) {
+        sellerMap.set(sellerId, {
+          sellerId,
+          items: [],
+          subtotal: 0,
+        });
+      }
+      const group = sellerMap.get(sellerId);
+      group.items.push({
+        _id: item._id,
+        product: attachCurrencyConversions(prod, rates),
+        variantId: item.variantId,
+        quantity: item.quantity,
+        unitPrice,
+        lineTotal,
+      });
+      group.subtotal += lineTotal;
+    }
+
+    const sellerGroups = Array.from(sellerMap.values()).map((g) => ({
+      ...g,
+      subtotalConverted: convertEtbPrices(g.subtotal, rates),
+    }));
+
+    const itemCount = activeItems.reduce((sum, i) => sum + i.quantity, 0);
 
     res.json({
       success: true,
       data: {
         items: activeItems,
+        sellerGroups,
         summary: {
-          itemCount: activeItems.reduce((sum, i) => sum + i.quantity, 0),
+          itemCount,
+          sellerCount: sellerGroups.length,
           subtotal,
-          shippingCost,
-          tax,
-          total,
+          subtotalConverted: convertEtbPrices(subtotal, rates),
+          currency: "ETB",
         },
       },
     });
@@ -49,62 +86,76 @@ export const getCart = async (req, res, next) => {
   }
 };
 
-/**
- * POST /api/v1/cart
- * Add a product to cart or increment its quantity if already present.
- * Body: { productId, quantity }
- */
 export const addToCart = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const { productId, quantity = 1 } = req.body;
+    const { productId, variantId = null, quantity = 1 } = req.body;
 
     if (!productId) {
       return res.status(400).json({ success: false, error: "productId is required" });
     }
-
     if (quantity < 1) {
       return res.status(400).json({ success: false, error: "Quantity must be at least 1" });
     }
 
     const product = await Product.findById(productId);
-
-    if (!product) {
-      return res.status(404).json({ success: false, error: "Product not found" });
+    if (!product || !product.isActive) {
+      return res.status(404).json({ success: false, error: "Listing not found or inactive" });
     }
 
-    if (!product.isActive) {
-      return res.status(400).json({ success: false, error: "Product is no longer available" });
-    }
-
-    if (product.quantity < quantity) {
+    // FR-11: Sale items only
+    if (!["sale", "both"].includes(product.mode || "sale")) {
       return res.status(400).json({
         success: false,
-        error: `Only ${product.quantity} units available in stock`,
+        error: "Rent-only listings cannot be added to cart; use the rental booking flow",
       });
     }
 
-    // Upsert: increment if exists, create if not
-    const existing = await CartItem.findOne({ user: userId, product: productId });
+    let availableStock = product.quantity;
+    if (variantId) {
+      const variant = product.variants?.id(variantId);
+      if (!variant) {
+        return res.status(404).json({ success: false, error: "Variant not found" });
+      }
+      availableStock = variant.stock;
+    }
+
+    if (availableStock < quantity) {
+      return res.status(400).json({
+        success: false,
+        error: `Only ${availableStock} units available in stock`,
+      });
+    }
+
+    const existing = await CartItem.findOne({
+      user: userId,
+      product: productId,
+      variantId: variantId || null,
+    });
 
     let cartItem;
     if (existing) {
       const newQty = existing.quantity + quantity;
-      if (newQty > product.quantity) {
+      if (newQty > availableStock) {
         return res.status(400).json({
           success: false,
-          error: `Cannot add ${quantity} more — only ${product.quantity - existing.quantity} additional units available`,
+          error: `Cannot add ${quantity} more — only ${availableStock - existing.quantity} additional units available`,
         });
       }
       existing.quantity = newQty;
       cartItem = await existing.save();
     } else {
-      cartItem = await CartItem.create({ user: userId, product: productId, quantity });
+      cartItem = await CartItem.create({
+        user: userId,
+        product: productId,
+        variantId: variantId || null,
+        quantity,
+      });
     }
 
     const populated = await cartItem.populate(
       "product",
-      "title price discountPrice images quantity isActive seller",
+      "title price discountPrice images quantity mode isActive seller",
     );
 
     res.status(201).json({
@@ -118,16 +169,11 @@ export const addToCart = async (req, res, next) => {
   }
 };
 
-/**
- * PUT /api/v1/cart/:productId
- * Update the quantity of a cart item.
- * Body: { quantity }
- */
 export const updateCartItem = async (req, res, next) => {
   try {
     const userId = req.user.id;
     const { productId } = req.params;
-    const { quantity } = req.body;
+    const { quantity, variantId = null } = req.body;
 
     if (!quantity || quantity < 1) {
       return res.status(400).json({ success: false, error: "Quantity must be at least 1" });
@@ -135,21 +181,27 @@ export const updateCartItem = async (req, res, next) => {
 
     const product = await Product.findById(productId);
     if (!product) {
-      return res.status(404).json({ success: false, error: "Product not found" });
+      return res.status(404).json({ success: false, error: "Listing not found" });
     }
 
-    if (product.quantity < quantity) {
+    let availableStock = product.quantity;
+    if (variantId) {
+      const variant = product.variants?.id(variantId);
+      if (variant) availableStock = variant.stock;
+    }
+
+    if (availableStock < quantity) {
       return res.status(400).json({
         success: false,
-        error: `Only ${product.quantity} units available in stock`,
+        error: `Only ${availableStock} units available in stock`,
       });
     }
 
     const cartItem = await CartItem.findOneAndUpdate(
-      { user: userId, product: productId },
+      { user: userId, product: productId, ...(variantId && { variantId }) },
       { quantity },
       { new: true },
-    ).populate("product", "title price discountPrice images quantity isActive seller");
+    ).populate("product", "title price discountPrice images quantity mode isActive seller");
 
     if (!cartItem) {
       return res.status(404).json({ success: false, error: "Cart item not found" });
@@ -166,17 +218,16 @@ export const updateCartItem = async (req, res, next) => {
   }
 };
 
-/**
- * DELETE /api/v1/cart/:productId
- * Remove a single item from cart.
- */
 export const removeFromCart = async (req, res, next) => {
   try {
     const userId = req.user.id;
     const { productId } = req.params;
+    const { variantId } = req.query;
 
-    const deleted = await CartItem.findOneAndDelete({ user: userId, product: productId });
+    const filter = { user: userId, product: productId };
+    if (variantId) filter.variantId = variantId;
 
+    const deleted = await CartItem.findOneAndDelete(filter);
     if (!deleted) {
       return res.status(404).json({ success: false, error: "Cart item not found" });
     }
@@ -188,16 +239,9 @@ export const removeFromCart = async (req, res, next) => {
   }
 };
 
-/**
- * DELETE /api/v1/cart
- * Clear the entire cart.
- */
 export const clearCart = async (req, res, next) => {
   try {
-    const userId = req.user.id;
-
-    await CartItem.deleteMany({ user: userId });
-
+    await CartItem.deleteMany({ user: req.user.id });
     res.json({ success: true, message: "Cart cleared" });
   } catch (error) {
     logger.error("Clear cart error:", error);
