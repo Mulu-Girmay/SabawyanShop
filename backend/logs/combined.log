@@ -174,3 +174,14 @@
 2026-12-08 22:58:34 [info]: Cultural taxonomy and default settings verified/seeded  
 2026-12-08 22:58:34 [info]: SabawyanShop API running on port 5001  
 2026-12-08 22:58:34 [info]: Environment: development  
+2026-12-08 23:02:42 [error]: Create booking error: Selected dates overlap with an existing booking, buffer, or blocked dates {"statusCode":409} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-08 23:02:42 [error]: Selected dates overlap with an existing booking, buffer, or blocked dates {"path":"/api/v1/bookings","method":"POST","ip":"127.0.0.1"} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-08 23:02:48 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 23:02:48 [info]: SabawyanShop API running on port 5001  
+2026-12-08 23:02:48 [info]: Environment: development  

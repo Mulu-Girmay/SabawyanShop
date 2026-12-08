@@ -48,19 +48,36 @@ import adminRoutes from "./routes/admin.routes.js";
 const app = express();
 const httpServer = createServer(app);
 
+const envOrigins = (process.env.CLIENT_URL || "")
+  .split(",")
+  .map((o) => o.trim().replace(/\/$/, ""))
+  .filter(Boolean);
+
 const ALLOWED_ORIGINS = [
-  process.env.CLIENT_URL?.replace(/\/$/, ""),
+  ...envOrigins,
   "https://sabawyan-shop.vercel.app",
   "http://localhost:5173",
   "http://localhost:3000",
   "http://127.0.0.1:5173",
-].filter(Boolean);
+];
+
+const VERCEL_PREVIEW_RE = /^https:\/\/sabawyan-shop(?:-[a-z0-9-]+)?\.vercel\.app$/i;
 
 const corsOriginCheck = (origin, callback) => {
   if (!origin) return callback(null, true);
   const cleanOrigin = origin.replace(/\/$/, "");
-  if (ALLOWED_ORIGINS.includes(cleanOrigin)) return callback(null, true);
-  callback(new Error(`CORS: origin ${origin} not allowed`));
+  if (ALLOWED_ORIGINS.includes(cleanOrigin) || VERCEL_PREVIEW_RE.test(cleanOrigin)) {
+    return callback(null, true);
+  }
+  return callback(null, false);
+};
+
+const corsOptions = {
+  origin: corsOriginCheck,
+  credentials: true,
+  methods: ["GET", "HEAD", "PUT", "PATCH", "POST", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204,
 };
 
 // Socket.io setup
@@ -76,14 +93,13 @@ const io = new Server(httpServer, {
 
 setIO(io);
 
-app.use(helmet());
 app.use(
-  cors({
-    origin: corsOriginCheck,
-    credentials: true,
-    optionsSuccessStatus: 200,
+  helmet({
+    crossOriginResourcePolicy: { policy: "cross-origin" },
   }),
 );
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 app.use(compression());
 if (process.env.NODE_ENV !== "test") {
   app.use(morgan("dev"));
