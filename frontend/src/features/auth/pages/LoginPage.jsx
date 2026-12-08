@@ -9,6 +9,7 @@ import { setCredentials, setTwoFactorPending } from '../slice';
 import { Button, FormErrorBanner, Input } from '../../../shared/components';
 import { loginSchema } from '../../../shared/validation/schemas';
 import { applyFormikApiError } from '../../../shared/utils/errorMessages';
+import { getDefaultDashboardPath } from '../../../shared/utils/authRedirect';
 
 export default function LoginPage() {
   const dispatch = useDispatch();
@@ -41,7 +42,7 @@ export default function LoginPage() {
             }),
           );
           toast.success('Signed in');
-          navigate(from, { replace: true });
+          navigate(getDefaultDashboardPath(data.user, from), { replace: true });
         }
       } catch (err) {
         applyFormikApiError(err, { setErrors, setStatus }, 'Invalid credentials');

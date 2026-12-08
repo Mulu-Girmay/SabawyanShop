@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router-dom';
 import { useSelector } from 'react-redux';
+import { isAdminUser, isApprovedSellerUser } from '../../shared/utils/authRedirect';
 
 export default function RequireRole({ role, children }) {
   const { user, twoFactorVerified, twoFactorPendingToken } = useSelector((s) => s.auth);
@@ -7,9 +8,16 @@ export default function RequireRole({ role, children }) {
 
   const roles = user.roles || [];
 
+  if (role === 'buyer') {
+    if (isAdminUser(user)) return <Navigate to="/admin" replace />;
+    if (isApprovedSellerUser(user)) return <Navigate to="/seller" replace />;
+    return <>{children}</>;
+  }
+
   if (role === 'seller') {
+    if (isAdminUser(user)) return <Navigate to="/admin" replace />;
     const isSeller = user.isSeller || roles.includes('seller');
-    const isApproved = user.sellerProfile?.verificationStatus === 'approved' || user.isAdmin;
+    const isApproved = user.sellerProfile?.verificationStatus === 'approved';
     if (!isSeller || !isApproved) {
       return <Navigate to="/seller/apply" replace />;
     }
@@ -17,12 +25,7 @@ export default function RequireRole({ role, children }) {
   }
 
   if (role === 'admin') {
-    const isAdmin =
-      user.isAdmin ||
-      roles.includes('admin') ||
-      roles.includes('super_admin') ||
-      roles.includes('staff_admin');
-    if (!isAdmin) return <Navigate to="/" replace />;
+    if (!isAdminUser(user)) return <Navigate to="/" replace />;
     if (twoFactorPendingToken || (user.adminSecurity?.twoFactorEnabled && !twoFactorVerified)) {
       return <Navigate to="/login" replace />;
     }

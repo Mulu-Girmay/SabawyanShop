@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearCredentials } from '../../features/auth/slice';
+import ThemeToggle from '../../shared/components/ThemeToggle';
+import MobileBottomNav from '../../shared/components/MobileBottomNav';
 
 const ACCOUNT_NAV = [
   { to: '/account/orders', label: 'My orders' },
@@ -44,6 +46,7 @@ export default function AccountLayout() {
 
           <div className="flex items-center gap-2 text-sm">
             <span className="hidden text-[#4A4F5B] sm:inline">{user?.fullName || user?.username}</span>
+            <ThemeToggle />
             {user?.isAdmin && (
               <Link
                 to="/admin"
@@ -63,7 +66,7 @@ export default function AccountLayout() {
         </div>
       </header>
 
-      <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-3 px-4 py-4 md:grid-cols-[220px_1fr] md:gap-4">
+      <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-3 px-4 py-4 pb-20 md:grid-cols-[220px_1fr] md:gap-4 md:pb-4">
         <aside className={`${navOpen ? 'block' : 'hidden'} h-fit rounded-[12px] border border-[#DDD6C5] bg-white p-3 md:block`}>
           <nav aria-label="Account navigation" className="space-y-1">
             {ACCOUNT_NAV.map((item) => {
@@ -94,6 +97,7 @@ export default function AccountLayout() {
           <Outlet />
         </main>
       </div>
+      <MobileBottomNav />
     </div>
   );
 }

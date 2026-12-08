@@ -44,6 +44,18 @@
   --indigo-light: #E3E9F4;
 }
 
+html[data-theme='dark'] {
+  --bg-page: #0F1422;
+  --bg-warm: #1E273D;
+  --bg-card: #171E31;
+  --border-cotton: #2B3654;
+  --text-ink: #F3EFE6;
+  --text-secondary: #B7C1D6;
+  --indigo-primary: #9CB6F5;
+  --indigo-mid: #6E8FE0;
+  --indigo-light: #243354;
+}
+
 *,
 *::before,
 *::after {
@@ -58,6 +70,7 @@ body {
   color: var(--text-ink);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 @layer base {
@@ -74,6 +87,112 @@ h4,
 .font-heading {
   font-family: 'Fraunces', Georgia, serif;
   color: var(--text-ink);
+}
+
+/* Dark mode semantic surface & token adaptation */
+html[data-theme='dark'] .bg-\[\#F6F1E7\],
+html[data-theme='dark'] .bg-\[\#F6F1E7\]\/95,
+html[data-theme='dark'] .bg-\[\#F6F1E7\]\/50,
+html[data-theme='dark'] .bg-\[\#F6F1E7\]\/45 {
+  background-color: #0F1422 !important;
+}
+
+html[data-theme='dark'] .bg-white,
+html[data-theme='dark'] .bg-white\/95,
+html[data-theme='dark'] .bg-\[\#FFFDFD\] {
+  background-color: #171E31 !important;
+}
+
+html[data-theme='dark'] .bg-\[\#EDE5D4\] {
+  background-color: #202A42 !important;
+}
+
+html[data-theme='dark'] .bg-\[\#E3E9F4\] {
+  background-color: #243458 !important;
+}
+
+html[data-theme='dark'] .bg-\[\#D6ECEE\] {
+  background-color: #163B40 !important;
+}
+
+html[data-theme='dark'] .bg-\[\#F3E4C2\] {
+  background-color: #3A2C14 !important;
+}
+
+html[data-theme='dark'] .bg-\[\#E3F1EE\] {
+  background-color: #163832 !important;
+}
+
+html[data-theme='dark'] .bg-\[\#FDF4F3\],
+html[data-theme='dark'] .bg-\[\#F8E2E1\] {
+  background-color: #3A1D20 !important;
+}
+
+html[data-theme='dark'] .border-\[\#DDD6C5\],
+html[data-theme='dark'] .border-\[\#EDE5D4\],
+html[data-theme='dark'] .divide-\[\#EDE5D4\] > :not(:last-child) {
+  border-color: #2B3654 !important;
+}
+
+html[data-theme='dark'] .text-\[\#1C2230\] {
+  color: #F3EFE6 !important;
+}
+
+html[data-theme='dark'] .text-\[\#4A4F5B\],
+html[data-theme='dark'] .text-\[\#4A4F5B\]\/70 {
+  color: #B7C1D6 !important;
+}
+
+html[data-theme='dark'] .text-\[\#1F2F5C\]:not(.bg-\[\#1F2F5C\]),
+html[data-theme='dark'] .text-\[\#3B5B92\] {
+  color: #9CB6F5 !important;
+}
+
+html[data-theme='dark'] .text-\[\#134B52\] {
+  color: #9DE2E8 !important;
+}
+
+html[data-theme='dark'] .text-\[\#5E3C08\],
+html[data-theme='dark'] .text-\[\#8A5A12\] {
+  color: #F3D188 !important;
+}
+
+html[data-theme='dark'] .text-\[\#1E564B\] {
+  color: #9EE0D2 !important;
+}
+
+html[data-theme='dark'] .text-\[\#7E2926\],
+html[data-theme='dark'] .text-\[\#842926\],
+html[data-theme='dark'] .text-\[\#B3433F\] {
+  color: #F5A3A0 !important;
+}
+
+html[data-theme='dark'] .bg-\[\#1F2F5C\] {
+  background-color: #2D468A !important;
+  border-color: #3D5BB0 !important;
+  color: #FFFFFF !important;
+}
+
+html[data-theme='dark'] .hover\:bg-\[\#EDE5D4\]:hover,
+html[data-theme='dark'] .hover\:bg-\[\#F6F1E7\]:hover {
+  background-color: #222D48 !important;
+}
+
+html[data-theme='dark'] .hover\:bg-\[\#E3E9F4\]:hover {
+  background-color: #293A62 !important;
+}
+
+html[data-theme='dark'] input,
+html[data-theme='dark'] select,
+html[data-theme='dark'] textarea {
+  background-color: #111726 !important;
+  color: #F3EFE6 !important;
+  border-color: #2E3A5A !important;
+}
+
+html[data-theme='dark'] input::placeholder,
+html[data-theme='dark'] textarea::placeholder {
+  color: #8895B0 !important;
 }
 
 /* Brand motif: thin repeating indigo/cotton "telet" stripe */

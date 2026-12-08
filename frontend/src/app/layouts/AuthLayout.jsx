@@ -1,6 +1,7 @@
 import { Link, Outlet } from 'react-router-dom';
 import { useI18n } from '../../shared/hooks/useI18n';
 import BackButton from '../../shared/components/BackButton';
+import ThemeToggle from '../../shared/components/ThemeToggle';
 
 export default function AuthLayout() {
   const { language, setLanguage } = useI18n();
@@ -15,7 +16,8 @@ export default function AuthLayout() {
           >
             Sabawyan
           </Link>
-          <div>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
             <label htmlFor="auth-lang" className="sr-only">Language</label>
             <select
               id="auth-lang"

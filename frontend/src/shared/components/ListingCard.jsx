@@ -7,12 +7,14 @@ import { addItem } from '../../features/cart/slice';
 import Button from './Button';
 import PriceTag from './PriceTag';
 import StatusBadge from './StatusBadge';
+import { isStaffRestrictedFromBuying } from '../utils/authRedirect';
 
 export default function ListingCard({ item }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const token = useSelector((s) => s.auth.token);
+  const { token, user } = useSelector((s) => s.auth);
   const [adding, setAdding] = useState(false);
+  const restrictedToStorefront = Boolean(token && isStaffRestrictedFromBuying(user));
 
   const id = item._id || item.id;
   const img = item.images?.[0] || 'https://placehold.co/600x450/EDE5D4/1F2F5C?text=SabawyanShop';
@@ -86,31 +88,42 @@ export default function ListingCard({ item }) {
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 pt-1">
-            {showSale ? (
-              <Button
-                variant="primary"
-                disabled={adding}
-                onClick={handleAddToCart}
-                className="w-full px-2.5 text-xs"
-              >
-                {adding ? 'Adding...' : 'Add to cart'}
-              </Button>
-            ) : (
+          {restrictedToStorefront ? (
+            <div className="pt-1">
               <Link
-                to={`/listings/${id}/rent`}
-                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] border border-[#1F6F78] bg-[#D6ECEE] px-2.5 text-center text-xs font-semibold text-[#134B52] hover:bg-[#c6e4e7]"
+                to={`/listings/${id}`}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] border border-[#DDD6C5] bg-white px-2.5 text-center text-xs font-semibold text-[#1F2F5C] hover:bg-[#EDE5D4]"
               >
-                Book rental
+                View detail
               </Link>
-            )}
-            <Link
-              to={`/listings/${id}`}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] border border-[#DDD6C5] bg-white px-2.5 text-center text-xs font-semibold text-[#1F2F5C] hover:bg-[#EDE5D4]"
-            >
-              View detail
-            </Link>
-          </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 pt-1">
+              {showSale ? (
+                <Button
+                  variant="primary"
+                  disabled={adding}
+                  onClick={handleAddToCart}
+                  className="w-full px-2.5 text-xs"
+                >
+                  {adding ? 'Adding...' : 'Add to cart'}
+                </Button>
+              ) : (
+                <Link
+                  to={`/listings/${id}/rent`}
+                  className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] border border-[#1F6F78] bg-[#D6ECEE] px-2.5 text-center text-xs font-semibold text-[#134B52] hover:bg-[#c6e4e7]"
+                >
+                  Book rental
+                </Link>
+              )}
+              <Link
+                to={`/listings/${id}`}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] border border-[#DDD6C5] bg-white px-2.5 text-center text-xs font-semibold text-[#1F2F5C] hover:bg-[#EDE5D4]"
+              >
+                View detail
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </div>

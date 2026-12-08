@@ -9,6 +9,7 @@ import { setCredentials } from '../slice';
 import { Button, FormErrorBanner, Input } from '../../../shared/components';
 import { verifyOtpSchema } from '../../../shared/validation/schemas';
 import { applyFormikApiError } from '../../../shared/utils/errorMessages';
+import { getDefaultDashboardPath } from '../../../shared/utils/authRedirect';
 
 export default function VerifyOtpPage() {
   const dispatch = useDispatch();
@@ -43,7 +44,7 @@ export default function VerifyOtpPage() {
             }),
           );
           toast.success('Phone verified');
-          navigate('/');
+          navigate(getDefaultDashboardPath(data.user, '/'));
         }
       } catch (err) {
         applyFormikApiError(err, { setErrors, setStatus }, sent ? 'Invalid OTP' : 'Could not send OTP');
@@ -94,7 +95,7 @@ export default function VerifyOtpPage() {
         {sent && (
           <div>
             <p className="mb-2 text-xs font-semibold text-[#1C2230]">6-digit code</p>
-            <div className="grid grid-cols-6 gap-2">
+            <div className="grid grid-cols-6 gap-1.5 sm:gap-2">
               {digits.map((d, idx) => (
                 <input
                   key={idx}

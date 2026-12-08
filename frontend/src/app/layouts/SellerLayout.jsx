@@ -8,26 +8,17 @@ const SELLER_NAV = [
   { to: '/seller/orders', label: 'Orders' },
   { to: '/seller/rentals', label: 'Rentals' },
   { to: '/seller/custom', label: 'Custom requests' },
-  { to: '/messages', label: 'Messages' },
+  { to: '/seller/messages', label: 'Messages' },
   { to: '/seller/fees', label: 'Fee ledger' },
   { to: '/seller/contacts', label: 'Contacts' },
   { to: '/seller/reviews', label: 'Reviews' },
   { to: '/seller/settings', label: 'Shop settings' },
-  { to: '/notifications', label: 'Notifications' },
-  { to: '/account/disputes', label: 'Disputes' },
-];
-
-const BUYER_NAV = [
-  { to: '/account/orders', label: 'My orders' },
-  { to: '/account/rentals', label: 'My rentals' },
-  { to: '/account/custom', label: 'My custom requests' },
-  { to: '/account/wishlist', label: 'Wishlist' },
-  { to: '/account/profile', label: 'Profile & settings' },
-  { to: '/cart', label: 'Cart' },
+  { to: '/seller/notifications', label: 'Notifications' },
+  { to: '/seller/disputes', label: 'Disputes' },
 ];
 
 const FOOTER_LINKS = [
-  { to: '/shop', label: 'View Marketplace' },
+  { to: '/shop', label: 'Public Storefront' },
 ];
 
 export default function SellerLayout() {
@@ -42,8 +33,6 @@ export default function SellerLayout() {
         storeTo="/shop"
         storeLabel="Store"
         navItems={SELLER_NAV}
-        secondaryTitle="Buyer & Account"
-        secondaryNavItems={BUYER_NAV}
         footerLinks={FOOTER_LINKS}
         ariaLabel="Seller navigation"
       />

@@ -248,7 +248,7 @@ export default function NewCustomRequestPage() {
           </Card>
         )}
 
-        <div className="sticky bottom-4 flex justify-between rounded-[12px] border border-[#DDD6C5] bg-white p-4">
+        <div className="sticky bottom-20 z-20 flex justify-between rounded-[12px] border border-[#DDD6C5] bg-white p-4 md:bottom-4">
           <Button variant="outline" disabled={step === 0} onClick={() => setStep((s) => Math.max(0, s - 1))}>
             Back
           </Button>

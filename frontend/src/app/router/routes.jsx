@@ -42,9 +42,9 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // Buyer and renter account (Phase 1 + Pattern reference pages)
+  // Buyer and renter account (buyers only — sellers and admins use separate buyer accounts)
   {
-    element: <RequireAuth><AccountLayout /></RequireAuth>,
+    element: <RequireAuth><RequireRole role="buyer"><AccountLayout /></RequireRole></RequireAuth>,
     children: [
       { path: '/account/profile', lazy: page(() => import('../../features/account/pages/ProfilePage')) },
       { path: '/seller/apply', lazy: page(() => import('../../features/seller/pages/ApplicationPage')) },
@@ -86,6 +86,10 @@ export const router = createBrowserRouter([
       { path: '/seller/custom/:id', lazy: page(() => import('../../features/seller/pages/SellerCustomRequestDetailPage')) },
       { path: '/seller/contacts', lazy: page(() => import('../../features/seller/pages/ContactsPage')) },
       { path: '/seller/reviews', lazy: page(() => import('../../features/seller/pages/ReviewsPage')) },
+      { path: '/seller/messages/:conversationId?', lazy: page(() => import('../../features/chat/pages/MessagesPage')) },
+      { path: '/seller/notifications', lazy: page(() => import('../../features/notifications/pages/NotificationsPage')) },
+      { path: '/seller/disputes', lazy: page(() => import('../../features/disputes/pages/MyDisputesPage')) },
+      { path: '/seller/disputes/:id', lazy: page(() => import('../../features/disputes/pages/DisputeDetailPage')) },
     ],
   },
 

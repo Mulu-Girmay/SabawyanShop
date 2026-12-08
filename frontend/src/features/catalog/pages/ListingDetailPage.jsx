@@ -17,12 +17,18 @@ import {
   Input,
   PriceTag,
 } from '../../../shared/components';
+import {
+  getDefaultDashboardPath,
+  isStaffRestrictedFromBuying,
+} from '../../../shared/utils/authRedirect';
 
 export default function ListingDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const token = useSelector((s) => s.auth.token);
+  const { token, user } = useSelector((s) => s.auth);
+  const restrictedToStorefront = Boolean(token && isStaffRestrictedFromBuying(user));
+  const dashboardPath = getDefaultDashboardPath(user, '/');
 
   const [item, setItem] = useState(null);
   const [reviews, setReviews] = useState([]);
@@ -276,27 +282,41 @@ export default function ListingDetailPage() {
           )}
 
           {/* Primary side-by-side action buttons */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-            {canBuy && (
-              <Button variant="primary" className="w-full" onClick={handleAddToCart}>
-                Add to cart
+          {restrictedToStorefront ? (
+            <Card className="border-[#DDD6C5] bg-[#F6F1E7] space-y-3 p-4">
+              <p className="text-xs font-medium text-[#4A4F5B]">
+                You are browsing the public storefront. Purchasing, renting, and custom requests require a separate buyer account.
+              </p>
+              <Link
+                to={dashboardPath}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] bg-[#1F2F5C] px-4 text-sm font-semibold text-white hover:bg-[#3B5B92]"
+              >
+                Return to Dashboard
+              </Link>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {canBuy && (
+                <Button variant="primary" className="w-full" onClick={handleAddToCart}>
+                  Add to cart
+                </Button>
+              )}
+              {canRent && (
+                <Button variant="teal" className="w-full" onClick={handleRequestRental}>
+                  Request rental
+                </Button>
+              )}
+              <Link
+                to={`/custom/new?sellerId=${sellerId}&listingId=${item._id}`}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] border border-[#1F2F5C] bg-white px-4 text-sm font-semibold text-[#1F2F5C] hover:bg-[#E3E9F4]"
+              >
+                Request custom version
+              </Link>
+              <Button variant="outline" className="w-full" onClick={handleMessageSeller}>
+                Message seller
               </Button>
-            )}
-            {canRent && (
-              <Button variant="teal" className="w-full" onClick={handleRequestRental}>
-                Request rental
-              </Button>
-            )}
-            <Link
-              to={`/custom/new?sellerId=${sellerId}&listingId=${item._id}`}
-              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] border border-[#1F2F5C] bg-white px-4 text-sm font-semibold text-[#1F2F5C] hover:bg-[#E3E9F4]"
-            >
-              Request custom version
-            </Link>
-            <Button variant="outline" className="w-full" onClick={handleMessageSeller}>
-              Message seller
-            </Button>
-          </div>
+            </div>
+          )}
         </div>
       </div>
 

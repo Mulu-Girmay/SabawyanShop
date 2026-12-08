@@ -12,10 +12,10 @@ export default function ChatBubble({ message, isMine = false, children }) {
             : 'bg-[#EDE5D4] text-[#1C2230]'
         }`}
       >
-        {message?.content && <p className="whitespace-pre-wrap">{message.content}</p>}
+        {message?.content && <p className="break-words whitespace-pre-wrap">{message.content}</p>}
 
         {attachments.length > 0 && (
-          <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {attachments.map((att, idx) => {
               const url = typeof att === 'string' ? att : att.url;
               return (

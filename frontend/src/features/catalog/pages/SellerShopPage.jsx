@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { catalogApi } from '../api';
 import { Badge, Card, CatalogSkeleton, EmptyState, ListingCard, PageHeader } from '../../../shared/components';
+import { isStaffRestrictedFromBuying } from '../../../shared/utils/authRedirect';
 
 export default function SellerShopPage() {
   const { id } = useParams();
+  const user = useSelector((s) => s.auth.user);
+  const restrictedToStorefront = isStaffRestrictedFromBuying(user);
   const [seller, setSeller] = useState(null);
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -35,12 +39,14 @@ export default function SellerShopPage() {
         title={profile.shopName || seller.fullName}
         subtitle={profile.description || profile.specialty || '[SELLER SPECIALTY]'}
         actions={
-          <Link
-            to={`/custom/new?sellerId=${seller._id}`}
-            className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#F3E4C2] px-4 text-sm font-semibold text-[#5E3C08]"
-          >
-            Request custom order
-          </Link>
+          !restrictedToStorefront ? (
+            <Link
+              to={`/custom/new?sellerId=${seller._id}`}
+              className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#F3E4C2] px-4 text-sm font-semibold text-[#5E3C08]"
+            >
+              Request custom order
+            </Link>
+          ) : null
         }
       />
 

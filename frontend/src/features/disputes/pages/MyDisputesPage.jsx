@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import { useFormik } from 'formik';
 import toast from 'react-hot-toast';
 import { disputesApi } from '../api';
@@ -19,6 +20,7 @@ import {
 import { formatDate } from '../../../shared/utils/formatters';
 import { disputeSchema } from '../../../shared/validation/schemas';
 import { applyFormikApiError } from '../../../shared/utils/errorMessages';
+import { isApprovedSellerUser } from '../../../shared/utils/authRedirect';
 
 const CATEGORY_OPTIONS = [
   { value: 'not_received', label: 'Item not received' },
@@ -34,6 +36,8 @@ const CATEGORY_OPTIONS = [
 ];
 
 export default function MyDisputesPage() {
+  const user = useSelector((s) => s.auth.user);
+  const disputesBase = isApprovedSellerUser(user) ? '/seller/disputes' : '/account/disputes';
   const [searchParams, setSearchParams] = useSearchParams();
   const [disputes, setDisputes] = useState([]);
   const [status, setStatus] = useState('');
@@ -144,7 +148,7 @@ export default function MyDisputesPage() {
                 </p>
               </div>
               <Link
-                to={`/account/disputes/${d._id}`}
+                to={`${disputesBase}/${d._id}`}
                 className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[8px] border border-[#DDD6C5] bg-white px-4 text-xs font-semibold text-[#1C2230] hover:bg-[#EDE5D4]"
               >
                 View case

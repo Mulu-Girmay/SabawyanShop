@@ -2,12 +2,19 @@ import { Link, NavLink } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useI18n } from '../hooks/useI18n';
 import { clearCredentials } from '../../features/auth/slice';
+import {
+  getDefaultDashboardPath,
+  isAdminUser,
+  isStaffRestrictedFromBuying,
+} from '../utils/authRedirect';
 
 export default function PublicHeader() {
   const dispatch = useDispatch();
   const { user, token } = useSelector((s) => s.auth);
   const cartCount = useSelector((s) => s.cart.items?.length || 0);
   const { language, setLanguage, currency, setCurrency, t } = useI18n();
+  const restrictedToStorefront = isStaffRestrictedFromBuying(user);
+  const dashboardPath = getDefaultDashboardPath(user, '/account/orders');
 
   return (
     <header className="sticky top-0 z-30 bg-white">
@@ -70,26 +77,24 @@ export default function PublicHeader() {
 
           {token ? (
             <>
-              <Link
-                to="/cart"
-                className="inline-flex min-h-[44px] items-center rounded-[8px] border border-[#DDD6C5] px-3 font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
-              >
-                {t('nav.cart')} ({cartCount})
-              </Link>
-              <Link
-                to={user?.sellerProfile?.verificationStatus === 'approved' ? '/seller' : '/account/orders'}
-                className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#E3E9F4] px-3 font-semibold text-[#1F2F5C]"
-              >
-                {user?.sellerProfile?.verificationStatus === 'approved' ? 'Dashboard' : t('nav.account')}
-              </Link>
-              {user?.isAdmin && (
+              {!restrictedToStorefront && (
                 <Link
-                  to="/admin"
-                  className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#D6ECEE] px-3 font-semibold text-[#134B52]"
+                  to="/cart"
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] border border-[#DDD6C5] px-3 font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
                 >
-                  Admin
+                  {t('nav.cart')} ({cartCount})
                 </Link>
               )}
+              <Link
+                to={dashboardPath}
+                className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#E3E9F4] px-3 font-semibold text-[#1F2F5C]"
+              >
+                {restrictedToStorefront
+                  ? isAdminUser(user)
+                    ? 'Admin Dashboard'
+                    : 'Dashboard'
+                  : t('nav.account')}
+              </Link>
               <button
                 type="button"
                 onClick={() => dispatch(clearCredentials())}

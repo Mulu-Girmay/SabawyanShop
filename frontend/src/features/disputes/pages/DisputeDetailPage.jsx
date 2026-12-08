@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { disputesApi } from '../api';
+import { isApprovedSellerUser } from '../../../shared/utils/authRedirect';
 import {
   Badge,
   Button,
@@ -27,6 +29,8 @@ function stepIndexFromStatus(status) {
 
 export default function DisputeDetailPage() {
   const { id } = useParams();
+  const user = useSelector((s) => s.auth.user);
+  const roleBase = isApprovedSellerUser(user) ? '/seller' : '/account';
   const [dispute, setDispute] = useState(null);
   const [reference, setReference] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -86,7 +90,7 @@ export default function DisputeDetailPage() {
         body={error || 'This dispute could not be found.'}
         action={
           <Link
-            to="/account/disputes"
+            to={`${roleBase}/disputes`}
             className="inline-flex min-h-[44px] items-center rounded-[8px] border border-[#DDD6C5] bg-white px-4 text-sm font-semibold text-[#1C2230]"
           >
             Back to disputes
@@ -98,10 +102,10 @@ export default function DisputeDetailPage() {
 
   const refPath =
     dispute.refType === 'order'
-      ? `/account/orders/${dispute.refId}`
+      ? `${roleBase}/orders/${dispute.refId}`
       : dispute.refType === 'booking'
-        ? `/account/rentals/${dispute.refId}`
-        : `/account/custom/${dispute.refId}`;
+        ? `${roleBase}/rentals/${dispute.refId}`
+        : `${roleBase}/custom/${dispute.refId}`;
 
   return (
     <div className="space-y-6">
@@ -112,7 +116,7 @@ export default function DisputeDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Badge status={dispute.status} />
             <Link
-              to="/account/disputes"
+              to={`${roleBase}/disputes`}
               className="inline-flex min-h-[44px] items-center rounded-[8px] border border-[#DDD6C5] bg-white px-3 text-xs font-semibold text-[#1C2230]"
             >
               All disputes
@@ -160,7 +164,7 @@ export default function DisputeDetailPage() {
                     </div>
                     {ev.note && <p className="text-sm text-[#1C2230]">{ev.note}</p>}
                     {ev.files?.length > 0 && (
-                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         {ev.files.map((src, i) => (
                           <a
                             key={i}

@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { chatApi } from '../api';
 import { socketClient } from '../../../shared/realtime/socketClient';
+import { isApprovedSellerUser } from '../../../shared/utils/authRedirect';
 import {
   Button,
   Card,
@@ -18,7 +19,8 @@ export default function MessagesPage() {
   const { conversationId } = useParams();
   const user = useSelector((s) => s.auth.user);
   const userId = user?._id || user?.id;
-  const isSeller = Boolean(user?.isSeller || user?.roles?.includes('seller'));
+  const isSeller = isApprovedSellerUser(user);
+  const messagesBase = isSeller ? '/seller/messages' : '/messages';
 
   const [conversations, setConversations] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -27,7 +29,11 @@ export default function MessagesPage() {
   const [msgType, setMsgType] = useState('text');
   const [attachmentUrl, setAttachmentUrl] = useState('');
   const [search, setSearch] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
   const [loading, setLoading] = useState(true);
+  const menuRef = useRef(null);
 
   useEffect(() => {
     chatApi
@@ -39,6 +45,12 @@ export default function MessagesPage() {
       chatApi.getQuickReplies().then((res) => setQuickReplies(res.data || [])).catch(() => {});
     }
   }, [isSeller]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+    setSearchOpen(false);
+    setSearch('');
+  }, [conversationId]);
 
   useEffect(() => {
     if (!conversationId) return;
@@ -57,6 +69,24 @@ export default function MessagesPage() {
       socketClient.emit('leave-conversation', conversationId);
     };
   }, [conversationId, search]);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (menuRef.current && !menuRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -79,7 +109,53 @@ export default function MessagesPage() {
     }
   };
 
+  const handleMute = async () => {
+    setMenuOpen(false);
+    try {
+      await chatApi.muteConversation(conversationId, !isMuted);
+      setIsMuted((v) => !v);
+      toast.success(isMuted ? 'Conversation unmuted' : 'Conversation muted');
+    } catch (err) {
+      toast.error(err.message || 'Could not update mute setting');
+    }
+  };
+
+  const handleBlock = async () => {
+    setMenuOpen(false);
+    try {
+      await chatApi.blockConversation(conversationId);
+      toast.success('User blocked');
+    } catch (err) {
+      toast.error(err.message || 'Could not block user');
+    }
+  };
+
+  const handleReport = async () => {
+    setMenuOpen(false);
+    try {
+      await chatApi.reportConversation(conversationId, 'Reported by user');
+      toast.success('Conversation reported');
+    } catch (err) {
+      toast.error(err.message || 'Could not report conversation');
+    }
+  };
+
   if (loading) return <ChatSkeleton />;
+
+  const activeConv = conversations.find((c) => c._id === conversationId);
+  const receiver =
+    activeConv?.participants?.find((p) => (p._id || p) !== userId) ||
+    activeConv?.participants?.[0];
+  const receiverName =
+    receiver?.sellerProfile?.shopName ||
+    receiver?.fullName ||
+    receiver?.username ||
+    'Conversation';
+  const initials = receiverName
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() || '')
+    .join('');
 
   return (
     <div>
@@ -88,32 +164,43 @@ export default function MessagesPage() {
         subtitle="Real-time threads for listings, orders, rentals, custom requests, and support."
       />
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-[260px_1fr]">
-        <Card className="space-y-1 p-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-[270px_1fr]">
+        {/* Conversation inbox (hidden on mobile when a chat is active) */}
+        <Card className={`space-y-1 p-3 ${conversationId ? 'hidden md:block' : 'block'}`}>
           {conversations.length === 0 ? (
             <p className="p-3 text-xs text-[#4A4F5B]">No conversations yet.</p>
           ) : (
             conversations.map((c) => {
-              const other = c.participants?.find((p) => p._id !== userId) || c.participants?.[0];
+              const other =
+                c.participants?.find((p) => (p._id || p) !== userId) || c.participants?.[0];
+              const otherName =
+                other?.sellerProfile?.shopName || other?.fullName || other?.username || 'Conversation';
               return (
                 <Link
                   key={c._id}
-                  to={`/messages/${c._id}`}
-                  className={`block min-h-[44px] rounded-[8px] p-3 text-sm ${
+                  to={`${messagesBase}/${c._id}`}
+                  className={`block min-h-[44px] rounded-[8px] p-3 text-sm transition ${
                     conversationId === c._id
                       ? 'bg-[#E3E9F4] font-semibold text-[#1F2F5C]'
                       : 'hover:bg-[#F6F1E7]'
                   }`}
                 >
-                  <p>{other?.sellerProfile?.shopName || other?.fullName || 'Conversation'}</p>
-                  <p className="text-xs text-[#4A4F5B] capitalize">{c.type.replace(/_/g, ' ')}</p>
+                  <p className="truncate">{otherName}</p>
+                  <p className="text-xs capitalize text-[#4A4F5B]">
+                    {String(c.type || '').replace(/_/g, ' ')}
+                  </p>
                 </Link>
               );
             })
           )}
         </Card>
 
-        <Card className="flex min-h-[480px] flex-col">
+        {/* Active thread (hidden on mobile when no conversationId selected) */}
+        <Card
+          className={`flex min-h-[480px] flex-col p-3 sm:p-5 ${
+            !conversationId ? 'hidden md:flex' : 'flex'
+          }`}
+        >
           {!conversationId ? (
             <EmptyState
               title="Select a conversation"
@@ -121,45 +208,171 @@ export default function MessagesPage() {
             />
           ) : (
             <>
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#EDE5D4] pb-3">
-                <input
-                  type="text"
-                  aria-label="Search messages"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search messages..."
-                  className="min-h-[44px] rounded-[8px] border border-[#DDD6C5] px-3 text-sm"
-                />
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    variant="outline"
-                    onClick={() => chatApi.muteConversation(conversationId, true).then(() => toast.success('Muted'))}
-                  >
-                    Mute
-                  </Button>
-                  <Button
-                    variant="outline"
-                    onClick={() => chatApi.blockConversation(conversationId).then(() => toast.success('Blocked'))}
-                  >
-                    Block
-                  </Button>
-                  <Button
-                    variant="danger"
-                    onClick={() => chatApi.reportConversation(conversationId, 'Reported by user').then(() => toast.success('Reported'))}
-                  >
-                    Report
-                  </Button>
+              {/* Clean chat header: receiver name, search toggle icon, 3 vertical dots menu */}
+              <div className="mb-3 space-y-2 border-b border-[#EDE5D4] pb-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <Link
+                      to={messagesBase}
+                      aria-label="Back to conversations"
+                      className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[8px] border border-[#DDD6C5] bg-white text-[#1F2F5C] hover:bg-[#EDE5D4] md:hidden"
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4"
+                      >
+                        <path d="M19 12H5" />
+                        <path d="m12 19-7-7 7-7" />
+                      </svg>
+                    </Link>
+
+                    <div
+                      aria-hidden="true"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#E3E9F4] text-xs font-bold text-[#1F2F5C]"
+                    >
+                      {initials || 'S'}
+                    </div>
+
+                    <div className="min-w-0">
+                      <h2 className="truncate font-heading text-base font-semibold text-[#1C2230]">
+                        {receiverName}
+                      </h2>
+                      <p className="truncate text-xs capitalize text-[#4A4F5B]">
+                        {String(activeConv?.type || 'Direct message').replace(/_/g, ' ')}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-1">
+                    <button
+                      type="button"
+                      aria-label="Search messages"
+                      aria-expanded={searchOpen}
+                      onClick={() => {
+                        setSearchOpen((v) => !v);
+                        if (searchOpen) setSearch('');
+                      }}
+                      className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border transition ${
+                        searchOpen
+                          ? 'border-[#1F2F5C] bg-[#E3E9F4] text-[#1F2F5C]'
+                          : 'border-[#DDD6C5] bg-white text-[#1C2230] hover:bg-[#EDE5D4]'
+                      }`}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4"
+                      >
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-3.5-3.5" />
+                      </svg>
+                    </button>
+
+                    <div ref={menuRef} className="relative">
+                      <button
+                        type="button"
+                        aria-label="Conversation actions"
+                        aria-haspopup="menu"
+                        aria-expanded={menuOpen}
+                        onClick={() => setMenuOpen((v) => !v)}
+                        className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border transition ${
+                          menuOpen
+                            ? 'border-[#1F2F5C] bg-[#E3E9F4] text-[#1F2F5C]'
+                            : 'border-[#DDD6C5] bg-white text-[#1C2230] hover:bg-[#EDE5D4]'
+                        }`}
+                      >
+                        <svg
+                          aria-hidden="true"
+                          viewBox="0 0 24 24"
+                          fill="currentColor"
+                          className="h-4 w-4"
+                        >
+                          <circle cx="12" cy="5" r="1.75" />
+                          <circle cx="12" cy="12" r="1.75" />
+                          <circle cx="12" cy="19" r="1.75" />
+                        </svg>
+                      </button>
+
+                      {menuOpen && (
+                        <div
+                          role="menu"
+                          className="absolute right-0 z-20 mt-1.5 w-48 rounded-[12px] border border-[#DDD6C5] bg-white p-1.5 shadow-lg"
+                        >
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={handleMute}
+                            className="flex min-h-[44px] w-full items-center rounded-[8px] px-3 text-left text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
+                          >
+                            {isMuted ? 'Unmute conversation' : 'Mute conversation'}
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={handleBlock}
+                            className="flex min-h-[44px] w-full items-center rounded-[8px] px-3 text-left text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
+                          >
+                            Block user
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={handleReport}
+                            className="flex min-h-[44px] w-full items-center rounded-[8px] px-3 text-left text-sm font-medium text-[#B3433F] hover:bg-[#FDF4F3]"
+                          >
+                            Report conversation
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 </div>
+
+                {searchOpen && (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      aria-label="Search messages"
+                      autoFocus
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Search in conversation..."
+                      className="min-h-[44px] flex-1 rounded-[8px] border border-[#DDD6C5] bg-white px-3 text-sm text-[#1C2230]"
+                    />
+                    {search && (
+                      <Button variant="outline" onClick={() => setSearch('')}>
+                        Clear
+                      </Button>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="flex-1 space-y-3 overflow-y-auto py-2">
-                {messages.map((m) => (
-                  <ChatBubble
-                    key={m._id}
-                    message={m}
-                    isMine={(m.sender?._id || m.sender) === userId}
-                  />
-                ))}
+                {messages.length === 0 ? (
+                  <p className="py-8 text-center text-xs text-[#4A4F5B]">
+                    {search ? 'No messages match your search.' : 'No messages yet. Say hello below.'}
+                  </p>
+                ) : (
+                  messages.map((m) => (
+                    <ChatBubble
+                      key={m._id}
+                      message={m}
+                      isMine={(m.sender?._id || m.sender) === userId}
+                    />
+                  ))
+                )}
               </div>
 
               {isSeller && quickReplies.length > 0 && (
@@ -211,7 +424,7 @@ export default function MessagesPage() {
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     placeholder="Write a message..."
-                    className="min-h-[44px] flex-1 rounded-[8px] border border-[#DDD6C5] px-3 text-sm"
+                    className="min-h-[44px] min-w-0 flex-1 rounded-[8px] border border-[#DDD6C5] px-3 text-sm"
                   />
                   <Button type="submit">Send</Button>
                 </div>

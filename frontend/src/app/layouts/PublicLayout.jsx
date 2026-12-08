@@ -3,6 +3,13 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useI18n } from '../../shared/hooks/useI18n';
 import { clearCredentials } from '../../features/auth/slice';
+import {
+  getDefaultDashboardPath,
+  isAdminUser,
+  isStaffRestrictedFromBuying,
+} from '../../shared/utils/authRedirect';
+import ThemeToggle from '../../shared/components/ThemeToggle';
+import MobileBottomNav from '../../shared/components/MobileBottomNav';
 
 export default function PublicLayout() {
   const dispatch = useDispatch();
@@ -11,12 +18,20 @@ export default function PublicLayout() {
   const { language, setLanguage, currency, setCurrency, t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
 
-  const navLinks = [
-    { to: '/shop?mode=sale', label: t('nav.buy') },
-    { to: '/shop?mode=rent', label: t('nav.rent') },
-    { to: '/custom/new', label: t('nav.customOrders') },
-    { to: '/seller/apply', label: t('nav.sellWithUs') },
-  ];
+  const restrictedToStorefront = isStaffRestrictedFromBuying(user);
+  const dashboardPath = getDefaultDashboardPath(user, '/account/orders');
+
+  const navLinks = restrictedToStorefront
+    ? [
+        { to: '/shop?mode=sale', label: t('nav.buy') },
+        { to: '/shop?mode=rent', label: t('nav.rent') },
+      ]
+    : [
+        { to: '/shop?mode=sale', label: t('nav.buy') },
+        { to: '/shop?mode=rent', label: t('nav.rent') },
+        { to: '/custom/new', label: t('nav.customOrders') },
+        { to: '/seller/apply', label: t('nav.sellWithUs') },
+      ];
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F1E7] text-[#1C2230]">
@@ -52,6 +67,8 @@ export default function PublicLayout() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
+
             <label htmlFor="pub-lang" className="sr-only">Language</label>
             <select
               id="pub-lang"
@@ -78,26 +95,24 @@ export default function PublicLayout() {
 
             {token ? (
               <>
-                <Link
-                  to="/cart"
-                  className="inline-flex min-h-[44px] items-center rounded-[8px] border border-[#DDD6C5] bg-white px-3 text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
-                >
-                  {t('nav.cart')} ({cartCount})
-                </Link>
-                <Link
-                  to={user?.sellerProfile?.verificationStatus === 'approved' ? '/seller' : '/account/orders'}
-                  className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#1F2F5C] px-3.5 text-sm font-semibold text-white hover:bg-[#3B5B92]"
-                >
-                  {user?.sellerProfile?.verificationStatus === 'approved' ? 'Dashboard' : t('nav.account')}
-                </Link>
-                {user?.isAdmin && (
+                {!restrictedToStorefront && (
                   <Link
-                    to="/admin"
-                    className="hidden min-h-[44px] items-center rounded-[8px] bg-[#E3E9F4] px-3 text-sm font-semibold text-[#1F2F5C] sm:inline-flex"
+                    to="/cart"
+                    className="hidden min-h-[44px] items-center rounded-[8px] border border-[#DDD6C5] bg-white px-3 text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4] sm:inline-flex"
                   >
-                    Admin
+                    {t('nav.cart')} ({cartCount})
                   </Link>
                 )}
+                <Link
+                  to={dashboardPath}
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#1F2F5C] px-3.5 text-sm font-semibold text-white hover:bg-[#3B5B92]"
+                >
+                  {restrictedToStorefront
+                    ? isAdminUser(user)
+                      ? 'Admin Dashboard'
+                      : 'Dashboard'
+                    : t('nav.account')}
+                </Link>
                 <button
                   type="button"
                   onClick={() => dispatch(clearCredentials())}
@@ -165,11 +180,11 @@ export default function PublicLayout() {
         )}
       </header>
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-20 md:pb-6">
         <Outlet />
       </main>
 
-      <footer className="border-t border-[#DDD6C5] bg-white">
+      <footer className="border-t border-[#DDD6C5] bg-white pb-16 md:pb-0">
         <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 py-6 text-xs text-[#4A4F5B] sm:flex-row sm:items-center">
           <p>SabawyanShop — Ethiopian Cultural Marketplace</p>
           <div className="flex flex-wrap gap-4">
@@ -181,6 +196,7 @@ export default function PublicLayout() {
           </div>
         </div>
       </footer>
+      <MobileBottomNav />
     </div>
   );
 }

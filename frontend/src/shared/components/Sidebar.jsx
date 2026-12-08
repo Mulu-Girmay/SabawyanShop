@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import ThemeToggle from './ThemeToggle';
 
 export default function Sidebar({
   title,
@@ -31,9 +32,12 @@ export default function Sidebar({
         <Link to={homeTo} className="font-heading text-lg font-semibold text-white">
           {title}
         </Link>
-        <Link to={storeTo} className="inline-flex min-h-[44px] items-center text-xs text-[#E3E9F4]">
-          {storeLabel}
-        </Link>
+        <div className="flex items-center gap-2">
+          <ThemeToggle variant="indigo" />
+          <Link to={storeTo} className="inline-flex min-h-[44px] items-center text-xs text-[#E3E9F4]">
+            {storeLabel}
+          </Link>
+        </div>
       </header>
 
       {/* Indigo left sidebar */}
@@ -101,20 +105,22 @@ export default function Sidebar({
           )}
         </div>
 
-        {footerLinks.length > 0 && (
-          <div className="mt-6 border-t border-[#3B5B92] pt-4 text-xs space-y-1">
-            {footerLinks.map((link) => (
-              <Link
-                key={link.to}
-                to={link.to}
-                onClick={() => setOpen(false)}
-                className="flex min-h-[44px] items-center rounded-[8px] px-3 text-[#E3E9F4] hover:bg-[#3B5B92]/50"
-              >
-                {link.label}
-              </Link>
-            ))}
+        <div className="mt-6 border-t border-[#3B5B92] pt-4 text-xs space-y-2">
+          <div className="hidden items-center justify-between px-3 md:flex">
+            <span className="text-[#E3E9F4]">Appearance</span>
+            <ThemeToggle variant="indigo" />
           </div>
-        )}
+          {footerLinks.map((link) => (
+            <Link
+              key={link.to}
+              to={link.to}
+              onClick={() => setOpen(false)}
+              className="flex min-h-[44px] items-center rounded-[8px] px-3 text-[#E3E9F4] hover:bg-[#3B5B92]/50"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </div>
       </aside>
     </>
   );

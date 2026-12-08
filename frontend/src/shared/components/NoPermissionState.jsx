@@ -4,13 +4,15 @@ import Card from './Card';
 export default function NoPermissionState({
   title = 'Access Restricted',
   description = 'You do not have permission to view this page.',
+  body,
   actionTo = '/',
   actionLabel = 'Return Home',
 }) {
+  const message = body || description;
   return (
     <Card className="mx-auto max-w-lg text-center">
       <h2 className="font-heading text-xl font-semibold text-[#1C2230]">{title}</h2>
-      <p className="mt-2 text-sm text-[#4A4F5B]">{description}</p>
+      <p className="mt-2 text-sm text-[#4A4F5B]">{message}</p>
       <div className="mt-5 flex justify-center">
         <Link
           to={actionTo}

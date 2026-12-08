@@ -153,7 +153,7 @@ export default function DisputeDetailPage() {
                     </div>
                     {ev.note && <p className="text-sm text-[#1C2230]">{ev.note}</p>}
                     {ev.files?.length > 0 && (
-                      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         {ev.files.map((src, i) => (
                           <a
                             key={i}
