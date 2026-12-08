@@ -62,8 +62,8 @@ export const router = createBrowserRouter([
       { path: '/custom/new', lazy: page(() => import('../../features/custom-orders/pages/NewCustomRequestPage')) },
       { path: '/account/custom', lazy: page(() => import('../../features/custom-orders/pages/MyCustomRequestsPage')) },
       { path: '/account/custom/:id', lazy: page(() => import('../../features/custom-orders/pages/CustomRequestDetailPage')) },
-      // Phase 4 Buyer routes to be built on "continue":
-      // /account/disputes, /account/disputes/:id
+      { path: '/account/disputes', lazy: page(() => import('../../features/disputes/pages/MyDisputesPage')) },
+      { path: '/account/disputes/:id', lazy: page(() => import('../../features/disputes/pages/DisputeDetailPage')) },
     ],
   },
 
@@ -85,8 +85,7 @@ export const router = createBrowserRouter([
       { path: '/seller/custom', lazy: page(() => import('../../features/seller/pages/SellerCustomRequestsPage')) },
       { path: '/seller/custom/:id', lazy: page(() => import('../../features/seller/pages/SellerCustomRequestDetailPage')) },
       { path: '/seller/contacts', lazy: page(() => import('../../features/seller/pages/ContactsPage')) },
-      // Phase 4 Seller routes to be built on "continue":
-      // /seller/reviews
+      { path: '/seller/reviews', lazy: page(() => import('../../features/seller/pages/ReviewsPage')) },
     ],
   },
 
@@ -107,8 +106,12 @@ export const router = createBrowserRouter([
       { path: '/admin/settings', lazy: page(() => import('../../features/admin/pages/SettingsPage')) },
       { path: '/admin/rentals', lazy: page(() => import('../../features/admin/pages/RentalsPage')) },
       { path: '/admin/custom', lazy: page(() => import('../../features/admin/pages/CustomOrdersPage')) },
-      // Phase 4 Admin routes to be built on "continue":
-      // /admin/disputes, /admin/disputes/:id, /admin/reports, /admin/content, /admin/audit, /admin/staff
+      { path: '/admin/disputes', lazy: page(() => import('../../features/admin/pages/DisputesPage')) },
+      { path: '/admin/disputes/:id', lazy: page(() => import('../../features/admin/pages/DisputeDetailPage')) },
+      { path: '/admin/reports', lazy: page(() => import('../../features/admin/pages/ReportsPage')) },
+      { path: '/admin/content', lazy: page(() => import('../../features/admin/pages/ContentPage')) },
+      { path: '/admin/audit', lazy: page(() => import('../../features/admin/pages/AuditPage')) },
+      { path: '/admin/staff', lazy: page(() => import('../../features/admin/pages/StaffPage')) },
     ],
   },
 
