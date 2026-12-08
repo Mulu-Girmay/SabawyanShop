@@ -1,6 +1,8 @@
 import { Outlet } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import Sidebar from '../../shared/components/Sidebar';
+import DashboardTopBar from '../../shared/components/DashboardTopBar';
+import FloatingChatButton from '../../shared/components/FloatingChatButton';
 
 const ADMIN_NAV = [
   { to: '/admin', label: 'Dashboard', end: true },
@@ -14,6 +16,8 @@ const ADMIN_NAV = [
   { to: '/admin/custom', label: 'Custom orders' },
   { to: '/admin/finance', label: 'Finance' },
   { to: '/admin/disputes', label: 'Disputes' },
+  { to: '/admin/messages', label: 'Messages' },
+  { to: '/admin/notifications', label: 'Notifications' },
   { to: '/admin/reports', label: 'Reports' },
   { to: '/admin/content', label: 'Content' },
   { to: '/admin/settings', label: 'Settings' },
@@ -43,11 +47,16 @@ export default function AdminLayout() {
         footerLinks={FOOTER_LINKS}
         ariaLabel="Admin navigation"
       />
-      <main className="min-w-0 flex-1 p-3 sm:p-4">
+      <main className="min-w-0 flex-1 p-3 pb-20 sm:p-4 md:pb-16">
         <div className="w-full max-w-7xl">
+          <DashboardTopBar
+            title={isSuper ? 'Super Admin Dashboard' : 'Admin Dashboard'}
+            notificationsTo="/admin/notifications"
+          />
           <Outlet />
         </div>
       </main>
+      <FloatingChatButton to="/admin/messages" label="Messages" />
     </div>
   );
 }

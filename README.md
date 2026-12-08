@@ -191,19 +191,3 @@ npm run build
 ```
 
 ---
-
-## Deployment
-
-### Frontend (Vercel)
-
-1. Import the repository into Vercel and set **Root Directory** to `frontend`.
-2. Framework Preset: **Vite** (`npm run build`, output directory `dist`).
-3. Set Environment Variables in Vercel:
-   - `VITE_API_URL=https://<your-backend-domain>/api/v1`
-   - `VITE_WS_URL=https://<your-backend-domain>`
-4. [`frontend/vercel.json`](frontend/vercel.json) handles SPA rewrites (`/(.*)` -> `/index.html`) so direct navigation and refreshes on `/login`, `/shop`, `/seller`, or `/admin` never 404.
-
-### Backend (Render / Node Host)
-
-1. Set **Root Directory** to `backend`, build command `npm install`, start command `npm start`.
-2. Configure `MONGODB_URI`, `JWT_SECRET`, `JWT_REFRESH_SECRET`, and `CLIENT_URL=https://<your-vercel-app>.vercel.app`.

@@ -1,11 +1,16 @@
 import { io } from 'socket.io-client';
 
+const WS_URL = import.meta.env.VITE_WS_URL || undefined;
+
 class SocketClient {
   socket = null;
 
   connect(token) {
     if (this.socket?.connected) return;
-    this.socket = io({ auth: { token }, transports: ['websocket'] });
+    this.socket = io(WS_URL, {
+      auth: { token },
+      transports: ['websocket', 'polling'],
+    });
   }
 
   disconnect() {

@@ -1,6 +1,8 @@
 import { Outlet } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import Sidebar from '../../shared/components/Sidebar';
+import DashboardTopBar from '../../shared/components/DashboardTopBar';
+import FloatingChatButton from '../../shared/components/FloatingChatButton';
 
 const SELLER_NAV = [
   { to: '/seller', label: 'Dashboard', end: true },
@@ -36,11 +38,16 @@ export default function SellerLayout() {
         footerLinks={FOOTER_LINKS}
         ariaLabel="Seller navigation"
       />
-      <main className="min-w-0 flex-1 p-3 sm:p-4">
+      <main className="min-w-0 flex-1 p-3 pb-20 sm:p-4 md:pb-16">
         <div className="w-full max-w-7xl">
+          <DashboardTopBar
+            title={user?.sellerProfile?.shopName || 'Seller Dashboard'}
+            notificationsTo="/seller/notifications"
+          />
           <Outlet />
         </div>
       </main>
+      <FloatingChatButton to="/seller/messages" label="Messages" />
     </div>
   );
 }

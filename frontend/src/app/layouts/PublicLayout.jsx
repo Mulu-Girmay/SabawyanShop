@@ -1,18 +1,19 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { useI18n } from '../../shared/hooks/useI18n';
-import { clearCredentials } from '../../features/auth/slice';
 import {
   getDefaultDashboardPath,
   isAdminUser,
+  isApprovedSellerUser,
   isStaffRestrictedFromBuying,
 } from '../../shared/utils/authRedirect';
 import ThemeToggle from '../../shared/components/ThemeToggle';
 import MobileBottomNav from '../../shared/components/MobileBottomNav';
+import LogoutButton from '../../shared/components/LogoutButton';
+import FloatingChatButton from '../../shared/components/FloatingChatButton';
 
 export default function PublicLayout() {
-  const dispatch = useDispatch();
   const { user, token } = useSelector((s) => s.auth);
   const cartCount = useSelector((s) => s.cart.items?.length || 0);
   const { language, setLanguage, currency, setCurrency, t } = useI18n();
@@ -113,13 +114,7 @@ export default function PublicLayout() {
                       : 'Dashboard'
                     : t('nav.account')}
                 </Link>
-                <button
-                  type="button"
-                  onClick={() => dispatch(clearCredentials())}
-                  className="hidden min-h-[44px] rounded-[8px] px-2.5 text-xs font-medium text-[#4A4F5B] hover:bg-[#EDE5D4] sm:inline-flex sm:items-center"
-                >
-                  {t('auth.logout')}
-                </button>
+                <LogoutButton variant="ghost" label={t('auth.logout')} className="hidden sm:inline-flex" />
               </>
             ) : (
               <>
@@ -196,6 +191,16 @@ export default function PublicLayout() {
           </div>
         </div>
       </footer>
+      <FloatingChatButton
+        to={
+          isAdminUser(user)
+            ? '/admin/messages'
+            : isApprovedSellerUser(user)
+              ? '/seller/messages'
+              : '/messages'
+        }
+        label="Messages"
+      />
       <MobileBottomNav />
     </div>
   );

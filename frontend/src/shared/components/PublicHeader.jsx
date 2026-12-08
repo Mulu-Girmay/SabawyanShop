@@ -1,7 +1,7 @@
 import { Link, NavLink } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
+import { useSelector } from 'react-redux';
 import { useI18n } from '../hooks/useI18n';
-import { clearCredentials } from '../../features/auth/slice';
+import LogoutButton from './LogoutButton';
 import {
   getDefaultDashboardPath,
   isAdminUser,
@@ -9,7 +9,6 @@ import {
 } from '../utils/authRedirect';
 
 export default function PublicHeader() {
-  const dispatch = useDispatch();
   const { user, token } = useSelector((s) => s.auth);
   const cartCount = useSelector((s) => s.cart.items?.length || 0);
   const { language, setLanguage, currency, setCurrency, t } = useI18n();
@@ -95,13 +94,7 @@ export default function PublicHeader() {
                     : 'Dashboard'
                   : t('nav.account')}
               </Link>
-              <button
-                type="button"
-                onClick={() => dispatch(clearCredentials())}
-                className="min-h-[44px] rounded-[8px] px-3 font-medium text-[#4A4F5B] hover:bg-[#EDE5D4]"
-              >
-                {t('auth.logout')}
-              </button>
+              <LogoutButton variant="ghost" label={t('auth.logout')} />
             </>
           ) : (
             <>

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { useDispatch, useSelector } from 'react-redux';
-import { clearCredentials } from '../../features/auth/slice';
+import { useSelector } from 'react-redux';
 import ThemeToggle from '../../shared/components/ThemeToggle';
 import MobileBottomNav from '../../shared/components/MobileBottomNav';
+import LogoutButton from '../../shared/components/LogoutButton';
+import FloatingChatButton from '../../shared/components/FloatingChatButton';
 
 const ACCOUNT_NAV = [
   { to: '/account/orders', label: 'My orders' },
@@ -19,7 +20,6 @@ const ACCOUNT_NAV = [
 ];
 
 export default function AccountLayout() {
-  const dispatch = useDispatch();
   const user = useSelector((s) => s.auth.user);
   const [navOpen, setNavOpen] = useState(false);
 
@@ -55,13 +55,7 @@ export default function AccountLayout() {
                 Admin
               </Link>
             )}
-            <button
-              type="button"
-              onClick={() => dispatch(clearCredentials())}
-              className="min-h-[44px] rounded-[8px] border border-[#DDD6C5] px-3 text-xs font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
-            >
-              Log out
-            </button>
+            <LogoutButton />
           </div>
         </div>
       </header>
@@ -97,6 +91,7 @@ export default function AccountLayout() {
           <Outlet />
         </main>
       </div>
+      <FloatingChatButton to="/messages" label="Messages" />
       <MobileBottomNav />
     </div>
   );

@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { chatApi } from '../api';
 import { socketClient } from '../../../shared/realtime/socketClient';
-import { isApprovedSellerUser } from '../../../shared/utils/authRedirect';
+import { isAdminUser, isApprovedSellerUser } from '../../../shared/utils/authRedirect';
 import {
   Button,
   Card,
@@ -15,12 +15,27 @@ import {
   Select,
 } from '../../../shared/components';
 
+function isConvMuted(conv, userId) {
+  return Boolean(
+    (conv?.mutedBy || []).some((m) => String(m?._id || m) === String(userId)),
+  );
+}
+
+function getConvUnread(conv, userId) {
+  if (!conv?.unreadCounts || !userId) return 0;
+  return Number(conv.unreadCounts[userId] || 0);
+}
+
 export default function MessagesPage() {
   const { conversationId } = useParams();
   const user = useSelector((s) => s.auth.user);
   const userId = user?._id || user?.id;
   const isSeller = isApprovedSellerUser(user);
-  const messagesBase = isSeller ? '/seller/messages' : '/messages';
+  const messagesBase = isAdminUser(user)
+    ? '/admin/messages'
+    : isSeller
+      ? '/seller/messages'
+      : '/messages';
 
   const [conversations, setConversations] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -31,7 +46,6 @@ export default function MessagesPage() {
   const [search, setSearch] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
   const [loading, setLoading] = useState(true);
   const menuRef = useRef(null);
 
@@ -53,14 +67,41 @@ export default function MessagesPage() {
   }, [conversationId]);
 
   useEffect(() => {
-    if (!conversationId) return;
+    if (!conversationId) return undefined;
     chatApi
       .getMessages(conversationId, search ? { search } : {})
-      .then((res) => setMessages(res.data || []));
+      .then((res) => {
+        setMessages(res.data || []);
+        if (userId) {
+          setConversations((prev) =>
+            prev.map((c) =>
+              c._id === conversationId
+                ? { ...c, unreadCounts: { ...(c.unreadCounts || {}), [userId]: 0 } }
+                : c,
+            ),
+          );
+          window.dispatchEvent(new CustomEvent('sabawyan-chat-read'));
+        }
+      });
+
     socketClient.emit('join-conversation', conversationId);
     const handler = (msg) => {
       if (msg.conversation === conversationId) {
         setMessages((prev) => [...prev, msg]);
+      } else if (userId && String(msg?.sender?._id || msg?.sender || '') !== String(userId)) {
+        setConversations((prev) =>
+          prev.map((c) =>
+            c._id === msg.conversation
+              ? {
+                  ...c,
+                  unreadCounts: {
+                    ...(c.unreadCounts || {}),
+                    [userId]: getConvUnread(c, userId) + 1,
+                  },
+                }
+              : c,
+          ),
+        );
       }
     };
     socketClient.on('new-message', handler);
@@ -68,7 +109,7 @@ export default function MessagesPage() {
       socketClient.off('new-message', handler);
       socketClient.emit('leave-conversation', conversationId);
     };
-  }, [conversationId, search]);
+  }, [conversationId, search, userId]);
 
   useEffect(() => {
     if (!menuOpen) return undefined;
@@ -87,6 +128,9 @@ export default function MessagesPage() {
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [menuOpen]);
+
+  const activeConv = conversations.find((c) => c._id === conversationId);
+  const isMuted = isConvMuted(activeConv, userId);
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -111,10 +155,23 @@ export default function MessagesPage() {
 
   const handleMute = async () => {
     setMenuOpen(false);
+    const nextMuted = !isMuted;
     try {
-      await chatApi.muteConversation(conversationId, !isMuted);
-      setIsMuted((v) => !v);
-      toast.success(isMuted ? 'Conversation unmuted' : 'Conversation muted');
+      await chatApi.muteConversation(conversationId, nextMuted);
+      setConversations((prev) =>
+        prev.map((c) => {
+          if (c._id !== conversationId) return c;
+          const prevMuted = (c.mutedBy || []).filter(
+            (m) => String(m?._id || m) !== String(userId),
+          );
+          return {
+            ...c,
+            mutedBy: nextMuted ? [...prevMuted, userId] : prevMuted,
+          };
+        }),
+      );
+      window.dispatchEvent(new CustomEvent('sabawyan-chat-updated'));
+      toast.success(nextMuted ? 'Conversation muted' : 'Conversation unmuted');
     } catch (err) {
       toast.error(err.message || 'Could not update mute setting');
     }
@@ -142,7 +199,6 @@ export default function MessagesPage() {
 
   if (loading) return <ChatSkeleton />;
 
-  const activeConv = conversations.find((c) => c._id === conversationId);
   const receiver =
     activeConv?.participants?.find((p) => (p._id || p) !== userId) ||
     activeConv?.participants?.[0];
@@ -175,20 +231,39 @@ export default function MessagesPage() {
                 c.participants?.find((p) => (p._id || p) !== userId) || c.participants?.[0];
               const otherName =
                 other?.sellerProfile?.shopName || other?.fullName || other?.username || 'Conversation';
+              const muted = isConvMuted(c, userId);
+              const unread = muted ? 0 : getConvUnread(c, userId);
+
               return (
                 <Link
                   key={c._id}
                   to={`${messagesBase}/${c._id}`}
-                  className={`block min-h-[44px] rounded-[8px] p-3 text-sm transition ${
+                  className={`flex min-h-[44px] items-center justify-between gap-2 rounded-[8px] p-3 text-sm transition ${
                     conversationId === c._id
                       ? 'bg-[#E3E9F4] font-semibold text-[#1F2F5C]'
                       : 'hover:bg-[#F6F1E7]'
                   }`}
                 >
-                  <p className="truncate">{otherName}</p>
-                  <p className="text-xs capitalize text-[#4A4F5B]">
-                    {String(c.type || '').replace(/_/g, ' ')}
-                  </p>
+                  <div className="min-w-0">
+                    <p className="truncate">{otherName}</p>
+                    <p className="text-xs capitalize text-[#4A4F5B]">
+                      {String(c.type || '').replace(/_/g, ' ')}
+                    </p>
+                  </div>
+                  {muted ? (
+                    <span className="shrink-0 rounded-full bg-[#EDE5D4] px-2 py-0.5 text-[10px] font-medium text-[#4A4F5B]">
+                      Muted
+                    </span>
+                  ) : (
+                    unread > 0 && (
+                      <span
+                        aria-label={`${unread} unread message(s)`}
+                        className="inline-flex min-w-[20px] shrink-0 items-center justify-center rounded-full bg-[#B3433F] px-1.5 py-0.5 text-[11px] font-bold leading-none text-white"
+                      >
+                        {unread}
+                      </span>
+                    )
+                  )}
                 </Link>
               );
             })
@@ -245,6 +320,7 @@ export default function MessagesPage() {
                       </h2>
                       <p className="truncate text-xs capitalize text-[#4A4F5B]">
                         {String(activeConv?.type || 'Direct message').replace(/_/g, ' ')}
+                        {isMuted ? ' · Muted' : ''}
                       </p>
                     </div>
                   </div>
