@@ -30,10 +30,11 @@ function NavIcon({ name }) {
       </svg>
     );
   }
-  if (name === 'messages') {
+  if (name === 'orders') {
     return (
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={cls}>
-        <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.8A8 8 0 1 1 21 12Z" />
+        <path d="M6 7h12l1 13H5L6 7Z" />
+        <path d="M9 7a3 3 0 0 1 6 0" />
       </svg>
     );
   }
@@ -65,8 +66,8 @@ export default function MobileBottomNav() {
         { to: '/', label: 'Home', icon: 'home', end: true },
         { to: '/shop', label: 'Shop', icon: 'shop' },
         { to: '/cart', label: 'Cart', icon: 'cart', badge: cartCount },
-        { to: '/messages', label: 'Chat', icon: 'messages' },
-        { to: '/account/orders', label: 'Orders', icon: 'account' },
+        { to: '/account/orders', label: 'Orders', icon: 'orders' },
+        { to: '/account/profile', label: 'Account', icon: 'account' },
       ]
     : [
         { to: '/', label: 'Home', icon: 'home', end: true },
