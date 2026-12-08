@@ -56,9 +56,14 @@ export const router = createBrowserRouter([
       { path: '/messages/:conversationId?', lazy: page(() => import('../../features/chat/pages/MessagesPage')) },
       { path: '/account/wishlist', lazy: page(() => import('../../features/account/pages/WishlistPage')) },
       { path: '/notifications', lazy: page(() => import('../../features/notifications/pages/NotificationsPage')) },
+      { path: '/listings/:id/rent', lazy: page(() => import('../../features/rentals/pages/BookRentalPage')) },
+      { path: '/account/rentals', lazy: page(() => import('../../features/rentals/pages/MyRentalsPage')) },
+      { path: '/account/rentals/:id', lazy: page(() => import('../../features/rentals/pages/RentalDetailPage')) },
+      { path: '/custom/new', lazy: page(() => import('../../features/custom-orders/pages/NewCustomRequestPage')) },
+      { path: '/account/custom', lazy: page(() => import('../../features/custom-orders/pages/MyCustomRequestsPage')) },
       { path: '/account/custom/:id', lazy: page(() => import('../../features/custom-orders/pages/CustomRequestDetailPage')) },
-      // Phase 3 & 4 Buyer routes to be built on "continue":
-      // /listings/:id/rent, /account/rentals, /account/rentals/:id, /custom/new, /account/custom, /account/disputes, /account/disputes/:id
+      // Phase 4 Buyer routes to be built on "continue":
+      // /account/disputes, /account/disputes/:id
     ],
   },
 
@@ -70,13 +75,18 @@ export const router = createBrowserRouter([
       { path: '/seller/listings', lazy: page(() => import('../../features/seller/pages/ListingsPage')) },
       { path: '/seller/listings/new', lazy: page(() => import('../../features/seller/pages/ListingFormPage')) },
       { path: '/seller/listings/:id/edit', lazy: page(() => import('../../features/seller/pages/ListingFormPage')) },
+      { path: '/seller/listings/:id/availability', lazy: page(() => import('../../features/seller/pages/AvailabilityPage')) },
       { path: '/seller/settings', lazy: page(() => import('../../features/seller/pages/ShopSettingsPage')) },
       { path: '/seller/orders', lazy: page(() => import('../../features/seller/pages/SellerOrdersPage')) },
       { path: '/seller/orders/:id', lazy: page(() => import('../../features/seller/pages/SellerOrderDetailPage')) },
       { path: '/seller/fees', lazy: page(() => import('../../features/seller/pages/FeeLedgerPage')) },
-      // Phase 3 & 4 Seller routes to be built on "continue":
-      // /seller/listings/:id/availability, /seller/rentals, /seller/rentals/:id,
-      // /seller/custom, /seller/custom/:id, /seller/contacts, /seller/reviews
+      { path: '/seller/rentals', lazy: page(() => import('../../features/seller/pages/SellerRentalsPage')) },
+      { path: '/seller/rentals/:id', lazy: page(() => import('../../features/seller/pages/SellerRentalDetailPage')) },
+      { path: '/seller/custom', lazy: page(() => import('../../features/seller/pages/SellerCustomRequestsPage')) },
+      { path: '/seller/custom/:id', lazy: page(() => import('../../features/seller/pages/SellerCustomRequestDetailPage')) },
+      { path: '/seller/contacts', lazy: page(() => import('../../features/seller/pages/ContactsPage')) },
+      // Phase 4 Seller routes to be built on "continue":
+      // /seller/reviews
     ],
   },
 
@@ -95,9 +105,10 @@ export const router = createBrowserRouter([
       { path: '/admin/orders', lazy: page(() => import('../../features/admin/pages/OrdersPage')) },
       { path: '/admin/finance', lazy: page(() => import('../../features/admin/pages/FinancePage')) },
       { path: '/admin/settings', lazy: page(() => import('../../features/admin/pages/SettingsPage')) },
-      // Phase 3 & 4 Admin routes to be built on "continue":
-      // /admin/rentals, /admin/custom, /admin/disputes, /admin/disputes/:id,
-      // /admin/reports, /admin/content, /admin/audit, /admin/staff
+      { path: '/admin/rentals', lazy: page(() => import('../../features/admin/pages/RentalsPage')) },
+      { path: '/admin/custom', lazy: page(() => import('../../features/admin/pages/CustomOrdersPage')) },
+      // Phase 4 Admin routes to be built on "continue":
+      // /admin/disputes, /admin/disputes/:id, /admin/reports, /admin/content, /admin/audit, /admin/staff
     ],
   },
 
