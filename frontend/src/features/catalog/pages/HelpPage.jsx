@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { catalogApi } from '../api';
-import { Card, FormSkeleton, PageHeader } from '../../../shared/components';
+import { ArticleSkeleton, Card, PageHeader } from '../../../shared/components';
 
 const DEFAULTS = {
   faq: {
@@ -62,7 +62,7 @@ export default function HelpPage() {
       </div>
 
       {loading ? (
-        <FormSkeleton />
+        <ArticleSkeleton />
       ) : (
         <Card className="text-sm leading-relaxed text-[#1C2230]">
           {doc?.body?.en || fallback.body}

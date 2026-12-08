@@ -8,7 +8,7 @@ import {
   Badge,
   Button,
   Card,
-  DetailSkeleton,
+  CaseDetailSkeleton,
   EmptyState,
   ImageUploader,
   Input,
@@ -127,7 +127,7 @@ export default function SellerCustomRequestDetailPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <CaseDetailSkeleton />;
   if (!detail) return <EmptyState title="Custom request not found" />;
 
   const designers = contacts.filter((c) => c.role === 'designer');

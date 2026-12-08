@@ -122,11 +122,12 @@ export const createOrGetConversation = async (req, res, next) => {
         type,
         refType,
         refId,
+        ...(refType === "Dispute" && refId ? { disputeId: refId } : {}),
         participants,
       });
       conv = await Conversation.findById(conv._id).populate(
         "participants",
-        "username fullName avatar isOnline lastActive sellerProfile.shopName",
+        "username fullName avatar isOnline lastActive isAdmin isSeller sellerProfile.shopName",
       );
     }
 

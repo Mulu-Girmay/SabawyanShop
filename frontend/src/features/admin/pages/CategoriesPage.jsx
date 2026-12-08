@@ -8,7 +8,7 @@ import {
   EmptyState,
   Input,
   PageHeader,
-  TableSkeleton,
+  CardListSkeleton,
   Tabs,
 } from '../../../shared/components';
 
@@ -88,7 +88,7 @@ export default function CategoriesPage() {
       </Card>
 
       {loading ? (
-        <TableSkeleton rows={5} />
+        <CardListSkeleton rows={6} variant="grid" />
       ) : items.length === 0 ? (
         <EmptyState title={`No ${tab} yet`} />
       ) : (

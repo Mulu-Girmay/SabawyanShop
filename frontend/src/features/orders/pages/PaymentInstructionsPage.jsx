@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ordersApi } from '../api';
-import { Badge, Button, Card, DetailSkeleton, Input, PageHeader, PriceTag } from '../../../shared/components';
+import { Badge, Button, Card, Input, PageHeader, PaymentSkeleton, PriceTag } from '../../../shared/components';
 
 export default function PaymentInstructionsPage() {
   const { id } = useParams();
@@ -42,7 +42,7 @@ export default function PaymentInstructionsPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <PaymentSkeleton />;
 
   const accepted = order?.seller?.sellerProfile?.acceptedPaymentMethods || [];
 

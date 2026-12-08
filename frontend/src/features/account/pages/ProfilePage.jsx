@@ -7,7 +7,7 @@ import {
   Button,
   Card,
   EmptyState,
-  FormSkeleton,
+  ProfileSkeleton,
   Input,
   PageHeader,
   Select,
@@ -112,7 +112,7 @@ export default function ProfilePage() {
     }
   };
 
-  if (loading) return <FormSkeleton />;
+  if (loading) return <ProfileSkeleton />;
 
   return (
     <div>

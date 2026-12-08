@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ordersApi } from '../api';
-import { Badge, Card, EmptyState, PageHeader, PriceTag, Select, TableSkeleton } from '../../../shared/components';
+import { Badge, Card, CardListSkeleton, EmptyState, PageHeader, PriceTag, Select } from '../../../shared/components';
 import { formatDate } from '../../../shared/utils/formatters';
 
 export default function MyOrdersPage() {
@@ -42,7 +42,7 @@ export default function MyOrdersPage() {
       />
 
       {loading ? (
-        <TableSkeleton rows={4} />
+        <CardListSkeleton rows={4} />
       ) : orders.length === 0 ? (
         <EmptyState title="No orders found" />
       ) : (

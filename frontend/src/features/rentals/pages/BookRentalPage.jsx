@@ -8,7 +8,7 @@ import {
   Button,
   Calendar,
   Card,
-  DetailSkeleton,
+  BookingCalendarSkeleton,
   EmptyState,
   FormErrorBanner,
   Input,
@@ -102,7 +102,7 @@ export default function BookRentalPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <BookingCalendarSkeleton />;
   if (!listing) return <EmptyState title="Listing not found" />;
 
   const terms = listing.rentalTerms || {};

@@ -6,7 +6,7 @@ import {
   Badge,
   Button,
   Card,
-  DetailSkeleton,
+  CaseDetailSkeleton,
   EmptyState,
   Input,
   Modal,
@@ -17,6 +17,7 @@ import {
 } from '../../../shared/components';
 import { formatDate } from '../../../shared/utils/formatters';
 import DisputeChatPanel from '../../disputes/components/DisputeChatPanel';
+import MessagePartyButton from '../../disputes/components/MessagePartyButton';
 
 const STEPS = ['Opened', 'Under review', 'Resolved'];
 
@@ -86,7 +87,7 @@ export default function DisputeDetailPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <CaseDetailSkeleton />;
   if (error || !dispute) {
     return (
       <EmptyState
@@ -127,15 +128,21 @@ export default function DisputeDetailPage() {
             <h2 className="font-heading text-lg font-semibold text-[#1F2F5C]">Claim & parties</h2>
             <p className="text-sm text-[#1C2230] whitespace-pre-wrap">{dispute.reason}</p>
             <div className="grid gap-3 border-t border-[#EDE5D4] pt-3 text-xs text-[#4A4F5B] sm:grid-cols-2">
-              <div>
-                <p className="font-semibold text-[#1C2230]">Opened by</p>
-                <p>{dispute.openedBy?.fullName || dispute.openedBy?.username}</p>
-                <p>{dispute.openedBy?.phone || dispute.openedBy?.email || '[CONTACT]'}</p>
+              <div className="flex items-start justify-between gap-2 rounded-[8px] bg-[#FBF9F5] p-2.5">
+                <div className="min-w-0">
+                  <p className="font-semibold text-[#1C2230]">Opened by</p>
+                  <p className="truncate">{dispute.openedBy?.fullName || dispute.openedBy?.username}</p>
+                  <p className="truncate">{dispute.openedBy?.phone || dispute.openedBy?.email || '[CONTACT]'}</p>
+                </div>
+                <MessagePartyButton targetUser={dispute.openedBy} dispute={dispute} />
               </div>
-              <div>
-                <p className="font-semibold text-[#1C2230]">Against</p>
-                <p>{dispute.againstUser?.fullName || dispute.againstUser?.username}</p>
-                <p>{dispute.againstUser?.phone || dispute.againstUser?.email || '[CONTACT]'}</p>
+              <div className="flex items-start justify-between gap-2 rounded-[8px] bg-[#FBF9F5] p-2.5">
+                <div className="min-w-0">
+                  <p className="font-semibold text-[#1C2230]">Against</p>
+                  <p className="truncate">{dispute.againstUser?.fullName || dispute.againstUser?.username}</p>
+                  <p className="truncate">{dispute.againstUser?.phone || dispute.againstUser?.email || '[CONTACT]'}</p>
+                </div>
+                <MessagePartyButton targetUser={dispute.againstUser} dispute={dispute} />
               </div>
             </div>
           </Card>

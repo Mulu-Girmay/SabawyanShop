@@ -6,7 +6,7 @@ import {
   Badge,
   Button,
   Card,
-  DetailSkeleton,
+  AdminEntitySkeleton,
   EmptyState,
   Input,
   PageHeader,
@@ -54,7 +54,7 @@ export default function SellerDetailPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <AdminEntitySkeleton />;
   if (!seller) return <EmptyState title="Seller not found" />;
 
   return (

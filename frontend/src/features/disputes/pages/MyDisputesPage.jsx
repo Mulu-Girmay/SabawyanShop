@@ -15,7 +15,7 @@ import {
   Modal,
   PageHeader,
   Select,
-  TableSkeleton,
+  CardListSkeleton,
 } from '../../../shared/components';
 import { formatDate } from '../../../shared/utils/formatters';
 import { disputeSchema } from '../../../shared/validation/schemas';
@@ -121,7 +121,7 @@ export default function MyDisputesPage() {
       <FormErrorBanner error={error} />
 
       {loading ? (
-        <TableSkeleton rows={4} />
+        <CardListSkeleton rows={4} />
       ) : disputes.length === 0 ? (
         <EmptyState
           title="No disputes yet"

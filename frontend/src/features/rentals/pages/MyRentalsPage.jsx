@@ -8,7 +8,7 @@ import {
   PageHeader,
   PriceTag,
   Select,
-  TableSkeleton,
+  CardListSkeleton,
 } from '../../../shared/components';
 import { formatDate } from '../../../shared/utils/formatters';
 
@@ -54,7 +54,7 @@ export default function MyRentalsPage() {
       />
 
       {loading ? (
-        <TableSkeleton rows={4} />
+        <CardListSkeleton rows={4} />
       ) : error ? (
         <EmptyState title="Rentals unavailable" description={error} />
       ) : bookings.length === 0 ? (

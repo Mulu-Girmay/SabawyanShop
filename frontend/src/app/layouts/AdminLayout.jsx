@@ -2,7 +2,6 @@ import { Outlet } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import Sidebar from '../../shared/components/Sidebar';
 import DashboardTopBar from '../../shared/components/DashboardTopBar';
-import FloatingChatButton from '../../shared/components/FloatingChatButton';
 
 const ADMIN_NAV = [
   { to: '/admin', label: 'Dashboard', end: true },
@@ -56,7 +55,6 @@ export default function AdminLayout() {
           <Outlet />
         </div>
       </main>
-      <FloatingChatButton to="/admin/messages" label="Messages" />
     </div>
   );
 }

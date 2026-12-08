@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import { catalogApi } from '../api';
-import { Badge, Card, CatalogSkeleton, EmptyState, ListingCard, PageHeader } from '../../../shared/components';
+import { Badge, Card, EmptyState, ListingCard, PageHeader, SellerShopSkeleton } from '../../../shared/components';
 import { isStaffRestrictedFromBuying } from '../../../shared/utils/authRedirect';
 
 export default function SellerShopPage() {
@@ -28,7 +28,7 @@ export default function SellerShopPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <CatalogSkeleton />;
+  if (loading) return <SellerShopSkeleton />;
   if (error || !seller) return <EmptyState title="Seller not found" description={error} />;
 
   const profile = seller.sellerProfile || {};

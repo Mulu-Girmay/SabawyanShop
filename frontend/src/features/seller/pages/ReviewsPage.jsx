@@ -12,7 +12,7 @@ import {
   Modal,
   PageHeader,
   Select,
-  TableSkeleton,
+  CardListSkeleton,
 } from '../../../shared/components';
 import { formatDate } from '../../../shared/utils/formatters';
 
@@ -114,7 +114,7 @@ export default function ReviewsPage() {
       </div>
 
       {loading ? (
-        <TableSkeleton rows={4} />
+        <CardListSkeleton rows={4} />
       ) : reviews.length === 0 ? (
         <EmptyState
           title="No reviews yet"

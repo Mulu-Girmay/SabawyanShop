@@ -6,7 +6,7 @@ import {
   Badge,
   Button,
   Card,
-  DetailSkeleton,
+  AdminEntitySkeleton,
   EmptyState,
   PageHeader,
 } from '../../../shared/components';
@@ -39,7 +39,7 @@ export default function UserDetailPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <AdminEntitySkeleton withStats />;
   if (!user) return <EmptyState title="User not found" />;
 
   return (

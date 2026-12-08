@@ -6,7 +6,7 @@ import {
   Badge,
   Button,
   Card,
-  DetailSkeleton,
+  CaseDetailSkeleton,
   EmptyState,
   Input,
   PageHeader,
@@ -76,7 +76,7 @@ export default function SellerOrderDetailPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <CaseDetailSkeleton />;
   if (error || !order) return <EmptyState title="Order unavailable" description={error} />;
 
   return (

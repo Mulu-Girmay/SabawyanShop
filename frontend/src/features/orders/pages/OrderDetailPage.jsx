@@ -8,7 +8,7 @@ import {
   Badge,
   Button,
   Card,
-  DetailSkeleton,
+  CaseDetailSkeleton,
   EmptyState,
   PageHeader,
   PriceTag,
@@ -86,7 +86,7 @@ export default function OrderDetailPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <CaseDetailSkeleton />;
   if (error || !order) return <EmptyState title="Order unavailable" description={error} />;
 
   return (

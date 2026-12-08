@@ -8,7 +8,7 @@ import {
   Badge,
   Button,
   Card,
-  DetailSkeleton,
+  CaseDetailSkeleton,
   EmptyState,
   ImageUploader,
   Input,
@@ -19,6 +19,7 @@ import {
 } from '../../../shared/components';
 import { formatDate } from '../../../shared/utils/formatters';
 import DisputeChatPanel from '../components/DisputeChatPanel';
+import MessagePartyButton from '../components/MessagePartyButton';
 
 const DISPUTE_STEPS = ['Opened', 'Evidence & review', 'Resolved'];
 
@@ -84,7 +85,7 @@ export default function DisputeDetailPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <CaseDetailSkeleton />;
   if (forbidden) return <NoPermissionState />;
   if (error || !dispute) {
     return (
@@ -136,18 +137,24 @@ export default function DisputeDetailPage() {
             <h2 className="font-heading text-lg font-semibold text-[#1F2F5C]">Dispute statement</h2>
             <p className="text-sm text-[#1C2230] whitespace-pre-wrap">{dispute.reason}</p>
             <div className="grid gap-2 border-t border-[#EDE5D4] pt-3 text-xs text-[#4A4F5B] sm:grid-cols-2">
-              <p>
-                Opened by:{' '}
-                <span className="font-semibold text-[#1C2230]">
-                  {dispute.openedBy?.fullName || dispute.openedBy?.username || '[USER]'}
-                </span>
-              </p>
-              <p>
-                Against:{' '}
-                <span className="font-semibold text-[#1C2230]">
-                  {dispute.againstUser?.fullName || dispute.againstUser?.username || '[COUNTERPARTY]'}
-                </span>
-              </p>
+              <div className="flex items-center justify-between gap-2 rounded-[8px] bg-[#FBF9F5] p-2.5">
+                <p className="min-w-0 truncate">
+                  Opened by:{' '}
+                  <span className="font-semibold text-[#1C2230]">
+                    {dispute.openedBy?.fullName || dispute.openedBy?.username || '[USER]'}
+                  </span>
+                </p>
+                <MessagePartyButton targetUser={dispute.openedBy} dispute={dispute} />
+              </div>
+              <div className="flex items-center justify-between gap-2 rounded-[8px] bg-[#FBF9F5] p-2.5">
+                <p className="min-w-0 truncate">
+                  Against:{' '}
+                  <span className="font-semibold text-[#1C2230]">
+                    {dispute.againstUser?.fullName || dispute.againstUser?.username || '[COUNTERPARTY]'}
+                  </span>
+                </p>
+                <MessagePartyButton targetUser={dispute.againstUser} dispute={dispute} />
+              </div>
             </div>
           </Card>
 

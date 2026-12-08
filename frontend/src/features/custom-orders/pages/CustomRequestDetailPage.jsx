@@ -10,7 +10,7 @@ import {
   Button,
   Card,
   ChatBubble,
-  DetailSkeleton,
+  CaseDetailSkeleton,
   EmptyState,
   PriceTag,
   Stepper,
@@ -114,7 +114,7 @@ export default function CustomRequestDetailPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <CaseDetailSkeleton />;
   if (error || !detail) return <EmptyState title="Custom request unavailable" description={error} />;
 
   const stepIndex = STATUS_TO_STEP[detail.status] ?? 0;

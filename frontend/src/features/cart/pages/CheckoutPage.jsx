@@ -8,7 +8,7 @@ import {
   Button,
   Card,
   FormErrorBanner,
-  FormSkeleton,
+  CheckoutSkeleton,
   Input,
   PageHeader,
   PriceTag,
@@ -76,7 +76,7 @@ export default function CheckoutPage() {
     },
   });
 
-  if (loading) return <FormSkeleton />;
+  if (loading) return <CheckoutSkeleton />;
 
   return (
     <div>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { notificationsApi } from '../api';
-import { Button, Card, EmptyState, PageHeader, TableSkeleton } from '../../../shared/components';
+import { Button, Card, CardListSkeleton, EmptyState, PageHeader } from '../../../shared/components';
 import { formatDate } from '../../../shared/utils/formatters';
 
 export default function NotificationsPage() {
@@ -33,7 +33,7 @@ export default function NotificationsPage() {
         actions={<Button variant="outline" onClick={markAll}>Mark all read</Button>}
       />
       {loading ? (
-        <TableSkeleton rows={4} />
+        <CardListSkeleton rows={4} />
       ) : items.length === 0 ? (
         <EmptyState title="No notifications yet" />
       ) : (

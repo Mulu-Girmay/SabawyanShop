@@ -7,7 +7,7 @@ import {
   Button,
   Calendar,
   Card,
-  DetailSkeleton,
+  BookingCalendarSkeleton,
   Input,
   PageHeader,
 } from '../../../shared/components';
@@ -67,7 +67,7 @@ export default function AvailabilityPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <BookingCalendarSkeleton />;
 
   const manualBlocks = (availability.blockedRanges || []).filter((b) => !b.bookingId);
 

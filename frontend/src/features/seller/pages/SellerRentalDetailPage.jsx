@@ -7,7 +7,7 @@ import {
   Badge,
   Button,
   Card,
-  DetailSkeleton,
+  CaseDetailSkeleton,
   EmptyState,
   ImageUploader,
   Input,
@@ -87,7 +87,7 @@ export default function SellerRentalDetailPage() {
     }
   };
 
-  if (loading) return <DetailSkeleton />;
+  if (loading) return <CaseDetailSkeleton />;
   if (error || !booking) return <EmptyState title="Booking unavailable" description={error} />;
 
   return (

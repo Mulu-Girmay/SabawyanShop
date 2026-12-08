@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { cartApi } from '../api';
-import { Button, Card, EmptyState, PageHeader, PriceTag, TableSkeleton } from '../../../shared/components';
+import { Button, Card, CartSkeleton, EmptyState, PageHeader, PriceTag } from '../../../shared/components';
 
 export default function CartPage() {
   const [cart, setCart] = useState({ sellerGroups: [], summary: {} });
@@ -50,7 +50,7 @@ export default function CartPage() {
       />
 
       {loading ? (
-        <TableSkeleton rows={3} />
+        <CartSkeleton />
       ) : error ? (
         <EmptyState title="Could not load cart" description={error} action={<Button onClick={load}>Retry</Button>} />
       ) : (cart.sellerGroups || []).length === 0 ? (
