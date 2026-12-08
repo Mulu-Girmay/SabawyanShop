@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearCredentials } from '../../features/auth/slice';
-import TeletStripe from '../../shared/components/TeletStripe';
 
 const ACCOUNT_NAV = [
   { to: '/account/orders', label: 'My orders' },
@@ -70,10 +69,9 @@ export default function AccountLayout() {
             </button>
           </div>
         </div>
-        <TeletStripe />
       </header>
 
-      <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-6 px-4 py-6 md:grid-cols-[220px_1fr]">
+      <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-3 px-4 py-4 md:grid-cols-[220px_1fr] md:gap-4">
         <aside className={`${navOpen ? 'block' : 'hidden'} h-fit rounded-[12px] border border-[#DDD6C5] bg-white p-3 md:block`}>
           <nav aria-label="Account navigation" className="space-y-1">
             {ACCOUNT_NAV.map((item) => (

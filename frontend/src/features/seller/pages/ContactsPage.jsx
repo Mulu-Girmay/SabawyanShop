@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useFormik } from 'formik';
 import toast from 'react-hot-toast';
 import { sellerApi } from '../api';
 import {
@@ -6,23 +7,20 @@ import {
   Button,
   Card,
   EmptyState,
+  FormErrorBanner,
   Input,
   PageHeader,
   Select,
   Table,
   TableSkeleton,
 } from '../../../shared/components';
+import { sellerContactSchema } from '../../../shared/validation/schemas';
+import { applyFormikApiError } from '../../../shared/utils/errorMessages';
 
 export default function ContactsPage() {
   const [contacts, setContacts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({
-    name: '',
-    role: 'designer',
-    phone: '',
-    specialty: '',
-    notes: '',
-  });
+  const [serverFieldErrors, setServerFieldErrors] = useState({});
 
   const load = () => {
     setLoading(true);
@@ -37,17 +35,32 @@ export default function ContactsPage() {
     load();
   }, []);
 
-  const handleAdd = async (e) => {
-    e.preventDefault();
-    try {
-      await sellerApi.createContact(form);
-      toast.success('Contact saved');
-      setForm({ name: '', role: 'designer', phone: '', specialty: '', notes: '' });
-      load();
-    } catch (err) {
-      toast.error(err.message || 'Could not save contact');
-    }
-  };
+  const formik = useFormik({
+    initialValues: {
+      name: '',
+      role: 'designer',
+      phone: '',
+      specialty: '',
+      notes: '',
+    },
+    validationSchema: sellerContactSchema,
+    onSubmit: async (values, { setSubmitting, setErrors, setStatus, resetForm }) => {
+      setStatus('');
+      setServerFieldErrors({});
+      try {
+        await sellerApi.createContact(values);
+        toast.success('Contact saved');
+        resetForm();
+        load();
+      } catch (err) {
+        const msg = applyFormikApiError(err, { setErrors, setStatus }, 'Could not save contact');
+        if (err?.fieldErrors) setServerFieldErrors(err.fieldErrors);
+        toast.error(msg);
+      } finally {
+        setSubmitting(false);
+      }
+    },
+  });
 
   const handleDelete = async (id) => {
     try {
@@ -66,22 +79,47 @@ export default function ContactsPage() {
         subtitle="Private contact directory for your custom-order collaborators. They have no platform accounts."
       />
 
-      <Card>
-        <form onSubmit={handleAdd} className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <Input label="Name" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+      <Card className="space-y-4">
+        <FormErrorBanner error={formik.status} fieldErrors={serverFieldErrors} />
+        <form onSubmit={formik.handleSubmit} noValidate className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <Input
+            label="Name"
+            name="name"
+            value={formik.values.name}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={formik.touched.name && formik.errors.name}
+          />
           <Select
             label="Role"
-            value={form.role}
-            onChange={(e) => setForm({ ...form, role: e.target.value })}
+            name="role"
+            value={formik.values.role}
+            onChange={formik.handleChange}
             options={[
               { value: 'designer', label: 'Designer' },
               { value: 'tailor', label: 'Tailor' },
             ]}
           />
-          <Input label="Phone" required value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-          <Input label="Specialty" value={form.specialty} onChange={(e) => setForm({ ...form, specialty: e.target.value })} />
+          <Input
+            label="Phone"
+            name="phone"
+            type="tel"
+            value={formik.values.phone}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={formik.touched.phone && formik.errors.phone}
+            placeholder="+2519..."
+          />
+          <Input
+            label="Specialty"
+            name="specialty"
+            value={formik.values.specialty}
+            onChange={formik.handleChange}
+          />
           <div className="sm:col-span-4">
-            <Button type="submit">Add contact</Button>
+            <Button type="submit" disabled={formik.isSubmitting}>
+              {formik.isSubmitting ? 'Saving...' : 'Add contact'}
+            </Button>
           </div>
         </form>
       </Card>

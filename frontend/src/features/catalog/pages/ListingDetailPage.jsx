@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { catalogApi } from '../api';
 import { cartApi } from '../../cart/api';
+import { addItem } from '../../cart/slice';
 import { chatApi } from '../../chat/api';
 import { reviewsApi } from '../../reviews/api';
 import {
+  BackButton,
   Badge,
   Button,
   Card,
@@ -19,11 +21,13 @@ import {
 export default function ListingDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
   const token = useSelector((s) => s.auth.token);
 
   const [item, setItem] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [selectedVariant, setSelectedVariant] = useState(null);
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [loading, setLoading] = useState(true);
@@ -55,6 +59,7 @@ export default function ListingDetailPage() {
         variantId: selectedVariant,
         quantity: 1,
       });
+      dispatch(addItem({ listingId: item._id, variantId: selectedVariant, quantity: 1 }));
       toast.success('Added to cart');
     } catch (err) {
       toast.error(err.message || 'Could not add to cart');
@@ -92,25 +97,35 @@ export default function ListingDetailPage() {
   const canRent = ['rent', 'both'].includes(item.mode);
   const sellerId = item.seller?._id || item.seller;
   const sellerName = item.seller?.sellerProfile?.shopName || item.seller?.fullName || '[SELLER NAME]';
+  const activeVariant = item.variants?.find((v) => v._id === selectedVariant) || null;
+  const activeBuyPrice =
+    activeVariant?.salePrice !== undefined ? activeVariant.salePrice : (item.discountPrice ?? item.price);
+  const activeRentRate =
+    activeVariant?.rentalPricePerDay !== undefined
+      ? activeVariant.rentalPricePerDay
+      : item.rentalTerms?.dailyRate;
 
   return (
     <div className="space-y-8">
-      {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#4A4F5B]">
-        <Link to="/shop" className="hover:text-[#1F2F5C]">Shop</Link>
-        <span>/</span>
-        <span>{item.category || 'Cultural item'}</span>
-        <span>/</span>
-        <span className="text-[#1C2230]">{item.title}</span>
-      </nav>
+      {/* Breadcrumb + Back */}
+      <div className="flex flex-wrap items-center gap-3">
+        <BackButton fallbackTo="/shop" />
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#4A4F5B]">
+          <Link to="/shop" className="hover:text-[#1F2F5C]">Shop</Link>
+          <span>/</span>
+          <span>{item.category || 'Cultural item'}</span>
+          <span>/</span>
+          <span className="text-[#1C2230]">{item.title}</span>
+        </nav>
+      </div>
 
       {/* Main 2-column layout matching reference screenshot */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="space-y-3">
           <div className="aspect-[4/3] overflow-hidden rounded-[12px] border border-[#DDD6C5] bg-[#E3E9F4]">
-            {item.images?.[0] ? (
+            {item.images?.[activeImgIdx] || item.images?.[0] ? (
               <img
-                src={item.images[0]}
+                src={item.images?.[activeImgIdx] || item.images?.[0]}
                 alt={item.title}
                 loading="lazy"
                 className="h-full w-full object-cover"
@@ -122,21 +137,30 @@ export default function ListingDetailPage() {
             )}
           </div>
           <div className="grid grid-cols-4 gap-2">
-            {[0, 1, 2, 3].map((idx) => (
-              <div
-                key={idx}
-                className="aspect-square overflow-hidden rounded-[8px] border border-[#DDD6C5] bg-[#EDE5D4]"
-              >
-                {item.images?.[idx + 1] && (
-                  <img
-                    src={item.images[idx + 1]}
-                    alt={`${item.title} preview ${idx + 2}`}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                )}
-              </div>
-            ))}
+            {[0, 1, 2, 3].map((idx) => {
+              const imgSrc = item.images?.[idx];
+              const isSelected = activeImgIdx === idx;
+              return (
+                <button
+                  key={idx}
+                  type="button"
+                  disabled={!imgSrc}
+                  onClick={() => imgSrc && setActiveImgIdx(idx)}
+                  aria-label={`View image ${idx + 1}`}
+                  className={`aspect-square overflow-hidden rounded-[8px] border bg-[#EDE5D4] ${isSelected && imgSrc ? 'border-[#1F2F5C] ring-2 ring-[#1F2F5C]/30' : 'border-[#DDD6C5]'
+                    }`}
+                >
+                  {imgSrc && (
+                    <img
+                      src={imgSrc}
+                      alt={`${item.title} preview ${idx + 1}`}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -144,12 +168,13 @@ export default function ListingDetailPage() {
           <div className="flex flex-wrap gap-2">
             {canBuy && <Badge tone="buy">Buy</Badge>}
             {canRent && <Badge tone="rent">Rent</Badge>}
-            {(item.customDesignEligible || true) && <Badge tone="custom">Custom version</Badge>}
+            {item.customDesignEligible && <Badge tone="custom">Custom version</Badge>}
             {item.restricted && <Badge tone="warning">Heritage item</Badge>}
           </div>
 
           <div>
             <h1 className="font-heading text-3xl font-semibold text-[#1F2F5C]">{item.title}</h1>
+            {item.titleAm && <p className="mt-1 text-sm text-[#4A4F5B]">{item.titleAm}</p>}
             <p className="mt-1 text-sm text-[#4A4F5B]">
               Sold by{' '}
               <Link to={`/sellers/${sellerId}`} className="font-medium text-[#1F2F5C] underline">
@@ -164,13 +189,13 @@ export default function ListingDetailPage() {
             <div>
               <p className="text-xs text-[#4A4F5B]">Buy</p>
               <div className="mt-0.5 text-base">
-                <PriceTag amount={canBuy ? (item.discountPrice ?? item.price) : null} />
+                <PriceTag amount={canBuy ? activeBuyPrice : null} />
               </div>
             </div>
             <div>
               <p className="text-xs text-[#4A4F5B]">Rent per day</p>
               <div className="mt-0.5 text-base">
-                <PriceTag amount={canRent ? item.rentalTerms?.dailyRate : null} />
+                <PriceTag amount={canRent ? activeRentRate : null} />
               </div>
             </div>
             <div>
@@ -181,28 +206,52 @@ export default function ListingDetailPage() {
             </div>
           </Card>
 
-          {/* Size selector */}
+          {/* Variant / Size & Color selector */}
           <div>
-            <p className="mb-2 text-xs font-semibold text-[#1C2230]">Size</p>
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-[#1C2230]">
+                {item.variants?.length > 0 ? 'Variant (Size / Color)' : 'Size'}
+              </p>
+              {activeVariant && (
+                <span className="text-xs text-[#4A4F5B]">
+                  {activeVariant.sku ? `SKU ${activeVariant.sku} · ` : ''}
+                  {activeVariant.stock ?? 0} in stock
+                </span>
+              )}
+            </div>
             <div className="flex flex-wrap gap-2">
               {(item.variants?.length > 0 ? item.variants : [{ _id: 'S', size: 'S' }, { _id: 'M', size: 'M' }, { _id: 'L', size: 'L' }]).map((v) => {
                 const active = selectedVariant === v._id;
+                const label =
+                  v.size && v.color ? `${v.size} — ${v.color}` : v.size || v.color || 'Standard';
                 return (
                   <button
                     key={v._id}
                     type="button"
                     onClick={() => setSelectedVariant(v._id)}
-                    className={`min-h-[44px] min-w-[44px] rounded-[8px] border px-3.5 text-sm font-semibold ${
-                      active
+                    className={`min-h-[44px] min-w-[44px] rounded-[8px] border px-3.5 text-left text-xs font-semibold sm:text-sm ${active
                         ? 'border-[#1F2F5C] bg-[#1F2F5C] text-white'
                         : 'border-[#DDD6C5] bg-white text-[#1C2230] hover:bg-[#EDE5D4]'
-                    }`}
+                      }`}
                   >
-                    {v.size || v.color || 'Standard'}
+                    {label}
                   </button>
                 );
               })}
             </div>
+            {activeVariant?.measurements && (
+              <p className="mt-2 text-xs text-[#4A4F5B]">
+                Measurements ({activeVariant.measurements.unit || 'cm'}):{' '}
+                {[
+                  activeVariant.measurements.chest && `Chest ${activeVariant.measurements.chest}`,
+                  activeVariant.measurements.waist && `Waist ${activeVariant.measurements.waist}`,
+                  activeVariant.measurements.hips && `Hips ${activeVariant.measurements.hips}`,
+                  activeVariant.measurements.length && `Length ${activeVariant.measurements.length}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            )}
           </div>
 
           {/* Rental dates */}
@@ -226,8 +275,8 @@ export default function ListingDetailPage() {
             </div>
           )}
 
-          {/* Primary stacked action buttons */}
-          <div className="space-y-2.5">
+          {/* Primary side-by-side action buttons */}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {canBuy && (
               <Button variant="primary" className="w-full" onClick={handleAddToCart}>
                 Add to cart
@@ -235,24 +284,18 @@ export default function ListingDetailPage() {
             )}
             {canRent && (
               <Button variant="teal" className="w-full" onClick={handleRequestRental}>
-                Request rental for these dates
+                Request rental
               </Button>
             )}
             <Link
               to={`/custom/new?sellerId=${sellerId}&listingId=${item._id}`}
               className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] border border-[#1F2F5C] bg-white px-4 text-sm font-semibold text-[#1F2F5C] hover:bg-[#E3E9F4]"
             >
-              Request a custom version
+              Request custom version
             </Link>
-            <div className="pt-1 text-center">
-              <button
-                type="button"
-                onClick={handleMessageSeller}
-                className="min-h-[44px] px-3 text-sm font-medium text-[#1F2F5C] underline"
-              >
-                Message seller
-              </button>
-            </div>
+            <Button variant="outline" className="w-full" onClick={handleMessageSeller}>
+              Message seller
+            </Button>
           </div>
         </div>
       </div>

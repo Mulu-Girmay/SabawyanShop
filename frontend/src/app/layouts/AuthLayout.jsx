@@ -1,6 +1,6 @@
 import { Link, Outlet } from 'react-router-dom';
 import { useI18n } from '../../shared/hooks/useI18n';
-import TeletStripe from '../../shared/components/TeletStripe';
+import BackButton from '../../shared/components/BackButton';
 
 export default function AuthLayout() {
   const { language, setLanguage } = useI18n();
@@ -28,11 +28,13 @@ export default function AuthLayout() {
             </select>
           </div>
         </div>
-        <TeletStripe />
       </header>
 
       <main className="flex flex-1 items-center justify-center px-4 py-10">
         <div className="w-full max-w-md rounded-[12px] border border-[#DDD6C5] bg-white p-6">
+          <div className="mb-4">
+            <BackButton label="Back" />
+          </div>
           <Outlet />
         </div>
       </main>

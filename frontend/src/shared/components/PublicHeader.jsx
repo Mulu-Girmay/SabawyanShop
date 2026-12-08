@@ -2,7 +2,6 @@ import { Link, NavLink } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useI18n } from '../hooks/useI18n';
 import { clearCredentials } from '../../features/auth/slice';
-import TeletStripe from './TeletStripe';
 
 export default function PublicHeader() {
   const dispatch = useDispatch();
@@ -117,7 +116,6 @@ export default function PublicHeader() {
           )}
         </div>
       </div>
-      <TeletStripe />
     </header>
   );
 }

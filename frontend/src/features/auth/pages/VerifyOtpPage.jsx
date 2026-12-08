@@ -1,42 +1,64 @@
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
+import { useFormik } from 'formik';
+import * as Yup from 'yup';
 import toast from 'react-hot-toast';
 import { authApi } from '../api';
 import { setCredentials } from '../slice';
-import { Button, Input } from '../../../shared/components';
+import { Button, FormErrorBanner, Input } from '../../../shared/components';
+import { verifyOtpSchema } from '../../../shared/validation/schemas';
+import { applyFormikApiError } from '../../../shared/utils/errorMessages';
 
 export default function VerifyOtpPage() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
-  const [phone, setPhone] = useState('');
   const [digits, setDigits] = useState(['', '', '', '', '', '']);
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
   const refs = useRef([]);
 
-  const handleSend = async (e) => {
-    e.preventDefault();
-    setError('');
-    setLoading(true);
-    try {
-      const res = await authApi.sendOtp({ phone });
-      setSent(true);
-      toast.success(res.devOtp ? `OTP sent (dev: ${res.devOtp})` : 'OTP sent to your phone');
-    } catch (err) {
-      setError(err.message || 'Could not send OTP');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const formik = useFormik({
+    initialValues: { phone: '', otp: '' },
+    validationSchema: sent
+      ? verifyOtpSchema
+      : Yup.object({
+          phone: verifyOtpSchema.fields.phone,
+        }),
+    onSubmit: async (values, { setSubmitting, setErrors, setStatus }) => {
+      setStatus('');
+      try {
+        if (!sent) {
+          const res = await authApi.sendOtp({ phone: values.phone });
+          setSent(true);
+          toast.success(res.devOtp ? `OTP sent (dev: ${res.devOtp})` : 'OTP sent to your phone');
+        } else {
+          const res = await authApi.verifyOtp({ phone: values.phone, otp: values.otp });
+          const data = res.data;
+          dispatch(
+            setCredentials({
+              user: data.user,
+              token: data.accessToken,
+              refreshToken: data.refreshToken,
+            }),
+          );
+          toast.success('Phone verified');
+          navigate('/');
+        }
+      } catch (err) {
+        applyFormikApiError(err, { setErrors, setStatus }, sent ? 'Invalid OTP' : 'Could not send OTP');
+      } finally {
+        setSubmitting(false);
+      }
+    },
+  });
 
   const handleDigitChange = (idx, val) => {
     const clean = val.replace(/\D/g, '').slice(-1);
     const next = [...digits];
     next[idx] = clean;
     setDigits(next);
+    formik.setFieldValue('otp', next.join(''));
     if (clean && idx < 5) {
       refs.current[idx + 1]?.focus();
     }
@@ -48,34 +70,6 @@ export default function VerifyOtpPage() {
     }
   };
 
-  const handleVerify = async (e) => {
-    e.preventDefault();
-    const otp = digits.join('');
-    if (otp.length < 6) {
-      setError('Enter all 6 digits of your OTP code');
-      return;
-    }
-    setError('');
-    setLoading(true);
-    try {
-      const res = await authApi.verifyOtp({ phone, otp });
-      const data = res.data;
-      dispatch(
-        setCredentials({
-          user: data.user,
-          token: data.accessToken,
-          refreshToken: data.refreshToken,
-        }),
-      );
-      toast.success('Phone verified');
-      navigate('/');
-    } catch (err) {
-      setError(err.message || 'Invalid OTP');
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div>
       <h1 className="font-heading text-2xl font-semibold text-[#1F2F5C]">Verify OTP</h1>
@@ -83,19 +77,17 @@ export default function VerifyOtpPage() {
         Enter your phone number to receive a 6-digit verification code.
       </p>
 
-      {error && (
-        <p role="alert" className="mt-4 rounded-[8px] bg-[#F8E2E1] p-3 text-xs font-medium text-[#842926]">
-          {error}
-        </p>
-      )}
+      <FormErrorBanner error={formik.status} className="mt-4" />
 
-      <form onSubmit={sent ? handleVerify : handleSend} className="mt-5 space-y-4">
+      <form onSubmit={formik.handleSubmit} noValidate className="mt-5 space-y-4">
         <Input
           label="Phone number"
+          name="phone"
           type="tel"
-          required
-          value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          value={formik.values.phone}
+          onChange={formik.handleChange}
+          onBlur={formik.handleBlur}
+          error={formik.touched.phone && formik.errors.phone}
           placeholder="+2519..."
         />
 
@@ -118,11 +110,16 @@ export default function VerifyOtpPage() {
                 />
               ))}
             </div>
+            {formik.touched.otp && formik.errors.otp && (
+              <p role="alert" className="mt-1 text-xs font-medium text-[#B3433F]">
+                {formik.errors.otp}
+              </p>
+            )}
           </div>
         )}
 
-        <Button type="submit" disabled={loading} className="w-full">
-          {loading ? 'Please wait...' : sent ? 'Verify code' : 'Send OTP'}
+        <Button type="submit" disabled={formik.isSubmitting} className="w-full">
+          {formik.isSubmitting ? 'Please wait...' : sent ? 'Verify code' : 'Send OTP'}
         </Button>
       </form>
 

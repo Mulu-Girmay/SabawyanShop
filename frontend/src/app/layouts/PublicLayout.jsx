@@ -3,7 +3,6 @@ import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { useI18n } from '../../shared/hooks/useI18n';
 import { clearCredentials } from '../../features/auth/slice';
-import TeletStripe from '../../shared/components/TeletStripe';
 
 export default function PublicLayout() {
   const dispatch = useDispatch();
@@ -164,8 +163,6 @@ export default function PublicLayout() {
             </div>
           </div>
         )}
-
-        <TeletStripe />
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">

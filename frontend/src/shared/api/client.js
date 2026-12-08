@@ -1,6 +1,7 @@
 import axios from 'axios';
 import { store } from '../../store';
 import { clearCredentials, setCredentials } from '../../features/auth/slice';
+import { parseApiError } from '../utils/errorMessages';
 
 const baseURL = import.meta.env.VITE_API_URL || '/api/v1';
 
@@ -50,12 +51,8 @@ client.interceptors.response.use(
       }
     }
 
-    const message =
-      err.response?.data?.error ||
-      err.response?.data?.message ||
-      err.message ||
-      'Request failed';
-    return Promise.reject({ status, message, details: err.response?.data?.details });
+    const parsed = parseApiError(err);
+    return Promise.reject(parsed);
   },
 );
 

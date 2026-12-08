@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useFormik } from 'formik';
 import toast from 'react-hot-toast';
 import { catalogApi } from '../../catalog/api';
 import { rentalsApi } from '../api';
@@ -9,11 +10,14 @@ import {
   Card,
   DetailSkeleton,
   EmptyState,
+  FormErrorBanner,
   Input,
   PageHeader,
   PriceTag,
   Select,
 } from '../../../shared/components';
+import { bookRentalSchema } from '../../../shared/validation/schemas';
+import { applyFormikApiError } from '../../../shared/utils/errorMessages';
 
 export default function BookRentalPage() {
   const { id } = useParams();
@@ -22,15 +26,8 @@ export default function BookRentalPage() {
 
   const [listing, setListing] = useState(null);
   const [availability, setAvailability] = useState({ bookedRanges: [], blockedRanges: [] });
-  const [variantId, setVariantId] = useState(params.get('variantId') || '');
-  const [startDate, setStartDate] = useState(params.get('startDate') || '');
-  const [endDate, setEndDate] = useState(params.get('endDate') || '');
-  const [deliveryType, setDeliveryType] = useState('pickup');
-  const [deliveryArea, setDeliveryArea] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('telebirr');
-  const [address, setAddress] = useState({ name: '', phone: '', address: '', subCity: '', city: 'Addis Ababa', landmark: '' });
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const [serverFieldErrors, setServerFieldErrors] = useState({});
 
   useEffect(() => {
     setLoading(true);
@@ -45,14 +42,63 @@ export default function BookRentalPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
+  const formik = useFormik({
+    initialValues: {
+      variantId: params.get('variantId') || '',
+      startDate: params.get('startDate') || '',
+      endDate: params.get('endDate') || '',
+      deliveryType: 'pickup',
+      deliveryArea: '',
+      paymentMethod: 'telebirr',
+      recipientName: '',
+      recipientPhone: '',
+      landmark: '',
+    },
+    validationSchema: bookRentalSchema,
+    onSubmit: async (values, { setSubmitting, setErrors, setStatus }) => {
+      setStatus('');
+      setServerFieldErrors({});
+      try {
+        const res = await rentalsApi.createBooking({
+          listingId: listing._id,
+          variantId: values.variantId || null,
+          startDate: values.startDate,
+          endDate: values.endDate,
+          deliveryType: values.deliveryType,
+          deliveryArea: values.deliveryArea,
+          deliveryAddress:
+            values.deliveryType === 'delivery'
+              ? {
+                  name: values.recipientName,
+                  phone: values.recipientPhone,
+                  city: 'Addis Ababa',
+                  subCity: values.deliveryArea,
+                  landmark: values.landmark,
+                }
+              : null,
+          paymentMethod: values.paymentMethod,
+        });
+        toast.success(res.message || 'Rental booking created');
+        navigate(`/account/rentals/${res.data.booking._id}`);
+      } catch (err) {
+        const msg = applyFormikApiError(err, { setErrors, setStatus }, 'Could not submit rental booking');
+        if (err?.fieldErrors) setServerFieldErrors(err.fieldErrors);
+        toast.error(msg);
+      } finally {
+        setSubmitting(false);
+      }
+    },
+  });
+
   const handleDateClick = (dayKey) => {
+    const { startDate, endDate } = formik.values;
     if (!startDate || (startDate && endDate)) {
-      setStartDate(dayKey);
-      setEndDate('');
+      formik.setFieldValue('startDate', dayKey);
+      formik.setFieldValue('endDate', '');
     } else if (dayKey < startDate) {
-      setStartDate(dayKey);
+      formik.setFieldValue('startDate', dayKey);
     } else {
-      setEndDate(dayKey);
+      formik.setFieldValue('endDate', dayKey);
     }
   };
 
@@ -60,11 +106,15 @@ export default function BookRentalPage() {
   if (!listing) return <EmptyState title="Listing not found" />;
 
   const terms = listing.rentalTerms || {};
+  const { startDate, endDate, deliveryType, deliveryArea, variantId } = formik.values;
+  const activeVariant = listing.variants?.find((v) => v._id === variantId);
+  const dailyRate = activeVariant?.rentalPricePerDay ?? terms.dailyRate ?? 0;
+
   const days =
-    startDate && endDate
+    startDate && endDate && new Date(endDate) >= new Date(startDate)
       ? Math.max(1, Math.ceil((new Date(endDate) - new Date(startDate)) / (24 * 3600 * 1000)) + 1)
       : 0;
-  const rentalFee = days * (terms.dailyRate || 0);
+  const rentalFee = days * dailyRate;
   const cleaningFee = terms.cleaningFee || 0;
   const deposit = terms.deposit || 0;
   const matchedArea = listing.deliveryOptions?.localDelivery?.areas?.find(
@@ -73,32 +123,6 @@ export default function BookRentalPage() {
   const deliveryFee = deliveryType === 'delivery' ? matchedArea?.fee || 0 : 0;
   const total = rentalFee + cleaningFee + deliveryFee + deposit;
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!startDate || !endDate) {
-      return toast.error('Select start and end rental dates');
-    }
-    setSubmitting(true);
-    try {
-      const res = await rentalsApi.createBooking({
-        listingId: listing._id,
-        variantId: variantId || null,
-        startDate,
-        endDate,
-        deliveryType,
-        deliveryArea,
-        deliveryAddress: deliveryType === 'delivery' ? address : null,
-        paymentMethod,
-      });
-      toast.success(res.message || 'Rental booking created');
-      navigate(`/account/rentals/${res.data.booking._id}`);
-    } catch (err) {
-      toast.error(err.message || 'Could not submit rental booking');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
     <div>
       <PageHeader
@@ -106,7 +130,9 @@ export default function BookRentalPage() {
         subtitle={`Booking mode: ${terms.bookingMode === 'instant' ? 'Instant book' : 'Seller approval required'}`}
       />
 
-      <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <FormErrorBanner error={formik.status} fieldErrors={serverFieldErrors} className="mb-4" />
+
+      <form onSubmit={formik.handleSubmit} noValidate className="grid grid-cols-1 gap-6 lg:grid-cols-[1.4fr_1fr]">
         <div className="space-y-6">
           <Card className="space-y-4">
             <h2 className="font-heading text-lg font-semibold text-[#1F2F5C]">1. Select dates</h2>
@@ -118,14 +144,31 @@ export default function BookRentalPage() {
               onSelectDate={handleDateClick}
             />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Input label="Start date" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-              <Input label="End date" type="date" required value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              <Input
+                label="Start date"
+                name="startDate"
+                type="date"
+                value={formik.values.startDate}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={formik.touched.startDate && formik.errors.startDate}
+              />
+              <Input
+                label="End date"
+                name="endDate"
+                type="date"
+                value={formik.values.endDate}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={formik.touched.endDate && formik.errors.endDate}
+              />
             </div>
             {listing.variants?.length > 0 && (
               <Select
                 label="Size / variant"
-                value={variantId}
-                onChange={(e) => setVariantId(e.target.value)}
+                name="variantId"
+                value={formik.values.variantId}
+                onChange={formik.handleChange}
               >
                 <option value="">Default</option>
                 {listing.variants.map((v) => (
@@ -141,8 +184,9 @@ export default function BookRentalPage() {
             <h2 className="font-heading text-lg font-semibold text-[#1F2F5C]">2. Pickup or local delivery</h2>
             <Select
               label="Delivery option (local area only)"
-              value={deliveryType}
-              onChange={(e) => setDeliveryType(e.target.value)}
+              name="deliveryType"
+              value={formik.values.deliveryType}
+              onChange={formik.handleChange}
               options={[
                 { value: 'pickup', label: 'Pickup from seller' },
                 { value: 'delivery', label: 'Seller local delivery' },
@@ -151,16 +195,46 @@ export default function BookRentalPage() {
             />
             {deliveryType === 'delivery' && (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <Input label="Delivery area / sub-city" value={deliveryArea} onChange={(e) => setDeliveryArea(e.target.value)} placeholder="Bole, Yeka..." />
-                <Input label="Phone" required value={address.phone} onChange={(e) => setAddress({ ...address, phone: e.target.value })} />
-                <Input label="Recipient name" required value={address.name} onChange={(e) => setAddress({ ...address, name: e.target.value })} />
-                <Input label="Landmark" value={address.landmark} onChange={(e) => setAddress({ ...address, landmark: e.target.value })} />
+                <Input
+                  label="Delivery area / sub-city"
+                  name="deliveryArea"
+                  value={formik.values.deliveryArea}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={formik.touched.deliveryArea && formik.errors.deliveryArea}
+                  placeholder="Bole, Yeka..."
+                />
+                <Input
+                  label="Phone"
+                  name="recipientPhone"
+                  type="tel"
+                  value={formik.values.recipientPhone}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={formik.touched.recipientPhone && formik.errors.recipientPhone}
+                  placeholder="+2519..."
+                />
+                <Input
+                  label="Recipient name"
+                  name="recipientName"
+                  value={formik.values.recipientName}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={formik.touched.recipientName && formik.errors.recipientName}
+                />
+                <Input
+                  label="Landmark"
+                  name="landmark"
+                  value={formik.values.landmark}
+                  onChange={formik.handleChange}
+                />
               </div>
             )}
             <Select
               label="Payment method"
-              value={paymentMethod}
-              onChange={(e) => setPaymentMethod(e.target.value)}
+              name="paymentMethod"
+              value={formik.values.paymentMethod}
+              onChange={formik.handleChange}
               options={[
                 { value: 'telebirr', label: 'Telebirr' },
                 { value: 'bank_transfer', label: 'Bank transfer' },
@@ -190,7 +264,7 @@ export default function BookRentalPage() {
               <span>Refundable deposit</span>
               <PriceTag amount={deposit} />
             </div>
-            <div className="flex justify-between border-t border-[#DDD6C5] pt-3 text-[#1C2230] font-semibold">
+            <div className="flex justify-between border-t border-[#DDD6C5] pt-3 font-semibold text-[#1C2230]">
               <span>Total</span>
               <PriceTag amount={days > 0 ? total : null} />
             </div>
@@ -198,8 +272,12 @@ export default function BookRentalPage() {
           <p className="text-xs font-medium text-[#8A5A12]">
             Deposit and rental fee are settled directly with the seller and recorded on the booking.
           </p>
-          <Button type="submit" disabled={submitting} className="w-full">
-            {submitting ? 'Submitting...' : terms.bookingMode === 'instant' ? 'Confirm booking' : 'Submit booking request'}
+          <Button type="submit" disabled={formik.isSubmitting} className="w-full">
+            {formik.isSubmitting
+              ? 'Submitting...'
+              : terms.bookingMode === 'instant'
+                ? 'Confirm booking'
+                : 'Submit booking request'}
           </Button>
         </Card>
       </form>

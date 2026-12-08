@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useFormik } from 'formik';
 import toast from 'react-hot-toast';
 import { disputesApi } from '../api';
 import {
@@ -7,6 +8,7 @@ import {
   Button,
   Card,
   EmptyState,
+  FormErrorBanner,
   ImageUploader,
   Input,
   Modal,
@@ -15,6 +17,8 @@ import {
   TableSkeleton,
 } from '../../../shared/components';
 import { formatDate } from '../../../shared/utils/formatters';
+import { disputeSchema } from '../../../shared/validation/schemas';
+import { applyFormikApiError } from '../../../shared/utils/errorMessages';
 
 const CATEGORY_OPTIONS = [
   { value: 'not_received', label: 'Item not received' },
@@ -37,15 +41,8 @@ export default function MyDisputesPage() {
   const [error, setError] = useState('');
 
   const [openModal, setOpenModal] = useState(Boolean(searchParams.get('refId')));
-  const [form, setForm] = useState({
-    refType: searchParams.get('refType') || 'order',
-    refId: searchParams.get('refId') || '',
-    category: 'not_received',
-    reason: '',
-    note: '',
-    evidenceFiles: [],
-  });
-  const [submitting, setSubmitting] = useState(false);
+  const [evidenceFiles, setEvidenceFiles] = useState([]);
+  const [serverFieldErrors, setServerFieldErrors] = useState({});
 
   const load = () => {
     setLoading(true);
@@ -64,32 +61,35 @@ export default function MyDisputesPage() {
     load();
   }, [status]);
 
-  const handleCreate = async (e) => {
-    e.preventDefault();
-    if (!form.refId.trim() || form.reason.trim().length < 5) {
-      return toast.error('Reference ID and a detailed reason (at least 5 characters) are required');
-    }
-    setSubmitting(true);
-    try {
-      await disputesApi.openDispute(form);
-      toast.success('Dispute opened');
-      setOpenModal(false);
-      setSearchParams({});
-      setForm({
-        refType: 'order',
-        refId: '',
-        category: 'not_received',
-        reason: '',
-        note: '',
-        evidenceFiles: [],
-      });
-      load();
-    } catch (err) {
-      toast.error(err.message || 'Could not open dispute');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+  const formik = useFormik({
+    initialValues: {
+      refType: searchParams.get('refType') || 'order',
+      refId: searchParams.get('refId') || '',
+      category: 'not_received',
+      reason: '',
+      note: '',
+    },
+    validationSchema: disputeSchema,
+    onSubmit: async (values, { setSubmitting, setErrors, setStatus, resetForm }) => {
+      setStatus('');
+      setServerFieldErrors({});
+      try {
+        await disputesApi.openDispute({ ...values, evidenceFiles });
+        toast.success('Dispute opened');
+        setOpenModal(false);
+        setSearchParams({});
+        setEvidenceFiles([]);
+        resetForm();
+        load();
+      } catch (err) {
+        const msg = applyFormikApiError(err, { setErrors, setStatus }, 'Could not open dispute');
+        if (err?.fieldErrors) setServerFieldErrors(err.fieldErrors);
+        toast.error(msg);
+      } finally {
+        setSubmitting(false);
+      }
+    },
+  });
 
   return (
     <div className="space-y-5">
@@ -114,11 +114,7 @@ export default function MyDisputesPage() {
         }
       />
 
-      {error && (
-        <Card className="border-[#B3433F] text-sm text-[#B3433F]">
-          {error}
-        </Card>
-      )}
+      <FormErrorBanner error={error} />
 
       {loading ? (
         <TableSkeleton rows={4} />
@@ -167,18 +163,21 @@ export default function MyDisputesPage() {
             <Button variant="secondary" onClick={() => setOpenModal(false)}>
               Cancel
             </Button>
-            <Button type="submit" form="open-dispute-form" disabled={submitting}>
-              {submitting ? 'Submitting...' : 'Submit dispute'}
+            <Button type="submit" form="open-dispute-form" disabled={formik.isSubmitting}>
+              {formik.isSubmitting ? 'Submitting...' : 'Submit dispute'}
             </Button>
           </>
         }
       >
-        <form id="open-dispute-form" onSubmit={handleCreate} className="space-y-4">
+        <form id="open-dispute-form" onSubmit={formik.handleSubmit} noValidate className="space-y-4">
+          <FormErrorBanner error={formik.status} fieldErrors={serverFieldErrors} />
+
           <div className="grid gap-3 sm:grid-cols-2">
             <Select
               label="Transaction type"
-              value={form.refType}
-              onChange={(e) => setForm((f) => ({ ...f, refType: e.target.value }))}
+              name="refType"
+              value={formik.values.refType}
+              onChange={formik.handleChange}
               options={[
                 { value: 'order', label: 'Purchase order' },
                 { value: 'booking', label: 'Rental booking' },
@@ -187,45 +186,48 @@ export default function MyDisputesPage() {
             />
             <Input
               label="Transaction ID"
+              name="refId"
               placeholder="[ORDER OR BOOKING ID]"
-              value={form.refId}
-              onChange={(e) => setForm((f) => ({ ...f, refId: e.target.value }))}
-              required
+              value={formik.values.refId}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.refId && formik.errors.refId}
             />
           </div>
 
           <Select
             label="Issue category"
-            value={form.category}
-            onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}
+            name="category"
+            value={formik.values.category}
+            onChange={formik.handleChange}
             options={CATEGORY_OPTIONS}
           />
 
           <Input
             label="Reason"
             as="textarea"
+            name="reason"
             rows={3}
             placeholder="Describe what went wrong and what resolution you are asking for..."
-            value={form.reason}
-            onChange={(e) => setForm((f) => ({ ...f, reason: e.target.value }))}
-            required
+            value={formik.values.reason}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={formik.touched.reason && formik.errors.reason}
           />
 
           <Input
             label="Additional note (optional)"
+            name="note"
             placeholder="Timeline or handover context..."
-            value={form.note}
-            onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
+            value={formik.values.note}
+            onChange={formik.handleChange}
           />
 
           <ImageUploader
             label="Evidence photos or screenshots"
-            images={form.evidenceFiles}
+            images={evidenceFiles}
             onChange={(next) =>
-              setForm((f) => ({
-                ...f,
-                evidenceFiles: typeof next === 'function' ? next(f.evidenceFiles) : next,
-              }))
+              setEvidenceFiles((prev) => (typeof next === 'function' ? next(prev) : next))
             }
             max={6}
             hint="Attach handover photos, receipts, or damaged-item photos."

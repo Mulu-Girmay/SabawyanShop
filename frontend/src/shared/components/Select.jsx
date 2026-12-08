@@ -4,6 +4,7 @@ export default function Select({
   label,
   id,
   error,
+  hint,
   options = [],
   children,
   className = '',
@@ -11,6 +12,7 @@ export default function Select({
 }) {
   const autoId = useId();
   const selectId = id || autoId;
+  const errorId = `${selectId}-error`;
 
   return (
     <div className="w-full">
@@ -21,8 +23,10 @@ export default function Select({
       )}
       <select
         id={selectId}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : undefined}
         className={`min-h-[44px] w-full rounded-[8px] border bg-white px-3 text-sm text-[#1C2230] focus:border-[#1F2F5C] focus:outline-none ${
-          error ? 'border-[#B3433F]' : 'border-[#DDD6C5]'
+          error ? 'border-[#B3433F] bg-[#FFFDFD]' : 'border-[#DDD6C5]'
         } ${className}`}
         {...props}
       >
@@ -33,7 +37,12 @@ export default function Select({
         ))}
         {children}
       </select>
-      {error && <p className="mt-1 text-xs font-medium text-[#B3433F]">{error}</p>}
+      {hint && !error && <p className="mt-1 text-xs text-[#4A4F5B]">{hint}</p>}
+      {error && (
+        <p id={errorId} role="alert" className="mt-1 text-xs font-medium text-[#B3433F]">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

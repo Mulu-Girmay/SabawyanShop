@@ -2,6 +2,7 @@ import Category from "../models/Category.js";
 import { Culture, Region, Occasion } from "../models/CulturalTaxonomy.js";
 import Setting from "../models/Setting.js";
 import { DEFAULT_SETTINGS } from "./settings.service.js";
+import { seedDemoCatalogData } from "./demoSeed.service.js";
 import logger from "../utils/logger.js";
 
 const CATEGORY_TREE = [
@@ -178,6 +179,7 @@ export const seedCulturalCatalog = async () => {
       );
     }
 
+    await seedDemoCatalogData();
     logger.info("Cultural taxonomy and default settings verified/seeded");
   } catch (error) {
     logger.warn("Seed skipped or partial error:", error.message);

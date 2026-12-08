@@ -42,3 +42,115 @@
     at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
     at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-08 12:54:29 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 12:54:29 [info]: SabawyanShop API running on port 5001  
+2026-12-08 12:54:29 [info]: Environment: development  
+2026-12-08 13:04:36 [error]: Create booking error: Selected dates overlap with an existing booking, buffer, or blocked dates {"statusCode":409} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-08 13:04:36 [error]: Selected dates overlap with an existing booking, buffer, or blocked dates {"path":"/api/v1/bookings","method":"POST","ip":"127.0.0.1"} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-08 13:05:28 [info]: Demo products seeded: 9 created, 0 updated across 3 sellers  
+2026-12-08 13:05:28 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 13:05:28 [info]: SabawyanShop API running on port 5001  
+2026-12-08 13:05:28 [info]: Environment: development  
+2026-12-08 13:07:54 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 13:08:12 [info]: Demo products seeded: 0 created, 9 updated across 3 sellers  
+2026-12-08 13:14:55 [info]: Received shutdown signal...  
+2026-12-08 13:14:55 [info]: Received shutdown signal...  
+2026-12-08 13:16:08 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 13:16:24 [info]: Demo products seeded: 0 created, 9 updated across 3 sellers  
+2026-12-08 13:17:07 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 13:17:07 [info]: SabawyanShop API running on port 5001  
+2026-12-08 13:17:07 [info]: Environment: development  
+2026-12-08 13:18:44 [error]: Create booking error: Selected dates overlap with an existing booking, buffer, or blocked dates {"statusCode":409} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-08 13:18:44 [error]: Selected dates overlap with an existing booking, buffer, or blocked dates {"path":"/api/v1/bookings","method":"POST","ip":"127.0.0.1"} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-08 13:19:41 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 13:19:41 [info]: SabawyanShop API running on port 5001  
+2026-12-08 13:19:41 [info]: Environment: development  
+2026-12-08 13:20:37 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 13:20:40 [info]: Socket connected: 6b17d9ba48d08b40f400ddec  
+2026-12-08 13:21:00 [info]: Demo products seeded: 0 created, 9 updated across 3 sellers  
+2026-12-08 13:22:25 [info]: Socket connected: 6b17d9ba48d08b40f400ddec  
+2026-12-08 13:25:47 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 13:26:04 [info]: Demo products seeded: 0 created, 9 updated across 3 sellers  
+2026-12-08 13:26:11 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 13:26:11 [info]: SabawyanShop API running on port 5001  
+2026-12-08 13:26:11 [info]: Environment: development  
+2026-12-08 13:26:56 [error]: Login controller error: Invalid credentials {"statusCode":401} Error: Invalid credentials
+    at Module.login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/auth.service.js:121:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/auth.controller.js:40:20)
+2026-12-08 13:26:56 [error]: Invalid credentials {"path":"/api/v1/auth/login","method":"POST","ip":"::ffff:127.0.0.1"} Error: Invalid credentials
+    at Module.login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/auth.service.js:121:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/auth.controller.js:40:20)
+2026-12-08 13:27:05 [error]: Login controller error: Invalid credentials {"statusCode":401} Error: Invalid credentials
+    at Module.login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/auth.service.js:121:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/auth.controller.js:40:20)
+2026-12-08 13:27:05 [error]: Invalid credentials {"path":"/api/v1/auth/login","method":"POST","ip":"::ffff:127.0.0.1"} Error: Invalid credentials
+    at Module.login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/auth.service.js:121:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/auth.controller.js:40:20)
+2026-12-08 13:28:03 [error]: Login controller error: Invalid credentials {"statusCode":401} Error: Invalid credentials
+    at Module.login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/auth.service.js:121:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/auth.controller.js:40:20)
+2026-12-08 13:28:03 [error]: Invalid credentials {"path":"/api/v1/auth/login","method":"POST","ip":"::ffff:127.0.0.1"} Error: Invalid credentials
+    at Module.login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/auth.service.js:121:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/auth.controller.js:40:20)
+2026-12-08 13:29:01 [info]: Received shutdown signal...  
+2026-12-08 13:29:01 [info]: MongoDB connection closed  
+2026-12-08 13:31:02 [warn]: Seed skipped or partial error: {"0":"c","1":"o","2":"n","3":"n","4":"e","5":"c","6":"t","7":"i","8":"o","9":"n","10":" ","11":"<","12":"m","13":"o","14":"n","15":"i","16":"t","17":"o","18":"r","19":">","20":" ","21":"t","22":"o","23":" ","24":"6","25":"5","26":".","27":"6","28":"2","29":".","30":"2","31":"4","32":"1","33":".","34":"1","35":"1","36":"9","37":":","38":"2","39":"7","40":"0","41":"1","42":"7","43":" ","44":"t","45":"i","46":"m","47":"e","48":"d","49":" ","50":"o","51":"u","52":"t"} 
+2026-12-08 13:31:02 [info]: SabawyanShop API running on port 5001  
+2026-12-08 13:31:02 [info]: Environment: development  
+2026-12-08 13:31:38 [error]: Login controller error: Invalid credentials {"statusCode":401} Error: Invalid credentials
+    at Module.login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/auth.service.js:121:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/auth.controller.js:40:20)
+2026-12-08 13:31:38 [error]: Invalid credentials {"path":"/api/v1/auth/login","method":"POST","ip":"::ffff:127.0.0.1"} Error: Invalid credentials
+    at Module.login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/auth.service.js:121:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/auth.controller.js:40:20)
+2026-12-08 13:31:51 [info]: Socket connected: 6b17d9ba48d08b40f400ddec  
+2026-12-08 13:34:32 [info]: Received shutdown signal...  
+2026-12-08 13:34:32 [info]: Received shutdown signal...  
+2026-12-08 13:34:32 [info]: Received shutdown signal...  
+2026-12-08 13:34:34 [info]: Received shutdown signal...  
+2026-12-08 13:35:24 [error]: User offline error: Client must be connected before running operations  MongoNotConnectedError: Client must be connected before running operations
+    at executeOperationAsync (/home/mulu/Personal Project/SabawyanShop/backend/node_modules/mongodb/lib/operations/execute_operation.js:23:19)
+    at /home/mulu/Personal Project/SabawyanShop/backend/node_modules/mongodb/lib/operations/execute_operation.js:12:45
+    at maybeCallback (/home/mulu/Personal Project/SabawyanShop/backend/node_modules/mongodb/lib/utils.js:293:21)
+    at executeOperation (/home/mulu/Personal Project/SabawyanShop/backend/node_modules/mongodb/lib/operations/execute_operation.js:12:38)
+    at Collection.findOneAndUpdate (/home/mulu/Personal Project/SabawyanShop/backend/node_modules/mongodb/lib/collection.js:475:57)
+    at NativeCollection.<computed> [as findOneAndUpdate] (/home/mulu/Personal Project/SabawyanShop/backend/node_modules/mongoose/lib/drivers/node-mongodb-native/collection.js:243:33)
+    at model.Query._findOneAndUpdate (/home/mulu/Personal Project/SabawyanShop/backend/node_modules/mongoose/lib/query.js:3380:47)
+    at model.Query.exec (/home/mulu/Personal Project/SabawyanShop/backend/node_modules/mongoose/lib/query.js:4447:28)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async Socket.<anonymous> (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/sockets/chat.socket.js:140:7)
+2026-12-08 13:35:24 [info]: MongoDB connection closed  
+2026-12-08 13:35:36 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 13:35:59 [info]: Demo products seeded: 9 created, 0 updated across 3 sellers  
+2026-12-08 13:37:27 [info]: Cultural taxonomy and default settings verified/seeded  
+2026-12-08 13:37:27 [info]: SabawyanShop API running on port 5001  
+2026-12-08 13:37:27 [info]: Environment: development  
+2026-12-08 13:38:23 [error]: Login controller error: Invalid credentials {"statusCode":401} Error: Invalid credentials
+    at Module.login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/auth.service.js:121:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/auth.controller.js:40:20)
+2026-12-08 13:38:23 [error]: Invalid credentials {"path":"/api/v1/auth/login","method":"POST","ip":"::ffff:127.0.0.1"} Error: Invalid credentials
+    at Module.login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/auth.service.js:121:17)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async login (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/auth.controller.js:40:20)
+2026-12-08 13:38:32 [info]: Socket connected: 6b17dd7948912b17b19451af  

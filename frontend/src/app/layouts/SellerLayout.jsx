@@ -37,8 +37,8 @@ export default function SellerLayout() {
         footerLinks={FOOTER_LINKS}
         ariaLabel="Seller navigation"
       />
-      <main className="min-w-0 flex-1 p-4 sm:p-8">
-        <div className="mx-auto max-w-6xl">
+      <main className="min-w-0 flex-1 p-3 sm:p-4">
+        <div className="w-full max-w-7xl">
           <Outlet />
         </div>
       </main>

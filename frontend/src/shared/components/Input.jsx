@@ -5,11 +5,20 @@ export default function Input({
   id,
   error,
   hint,
+  as = 'input',
   className = '',
   ...props
 }) {
   const autoId = useId();
   const inputId = id || autoId;
+  const errorId = `${inputId}-error`;
+  const hintId = `${inputId}-hint`;
+
+  const baseClass = `w-full rounded-[8px] border bg-white px-3 text-sm text-[#1C2230] placeholder:text-[#4A4F5B]/70 focus:border-[#1F2F5C] focus:outline-none ${
+    error ? 'border-[#B3433F] bg-[#FFFDFD]' : 'border-[#DDD6C5]'
+  } ${as === 'textarea' ? 'min-h-[96px] py-2.5' : 'min-h-[44px]'} ${className}`;
+
+  const Element = as === 'textarea' ? 'textarea' : 'input';
 
   return (
     <div className="w-full">
@@ -18,15 +27,23 @@ export default function Input({
           {label}
         </label>
       )}
-      <input
+      <Element
         id={inputId}
-        className={`min-h-[44px] w-full rounded-[8px] border bg-white px-3 text-sm text-[#1C2230] placeholder:text-[#4A4F5B]/70 focus:border-[#1F2F5C] focus:outline-none ${
-          error ? 'border-[#B3433F]' : 'border-[#DDD6C5]'
-        } ${className}`}
+        aria-invalid={Boolean(error)}
+        aria-describedby={error ? errorId : hint ? hintId : undefined}
+        className={baseClass}
         {...props}
       />
-      {hint && !error && <p className="mt-1 text-xs text-[#4A4F5B]">{hint}</p>}
-      {error && <p className="mt-1 text-xs font-medium text-[#B3433F]">{error}</p>}
+      {hint && !error && (
+        <p id={hintId} className="mt-1 text-xs text-[#4A4F5B]">
+          {hint}
+        </p>
+      )}
+      {error && (
+        <p id={errorId} role="alert" className="mt-1 text-xs font-medium text-[#B3433F]">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

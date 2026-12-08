@@ -1,41 +1,44 @@
-import { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { useFormik } from 'formik';
 import toast from 'react-hot-toast';
 import { chatApi } from '../../chat/api';
-import { Button, Card, Input, PageHeader, Select } from '../../../shared/components';
+import { Button, Card, FormErrorBanner, Input, PageHeader, Select } from '../../../shared/components';
+import { supportSchema } from '../../../shared/validation/schemas';
+import { applyFormikApiError } from '../../../shared/utils/errorMessages';
 
 export default function SupportPage() {
   const token = useSelector((s) => s.auth.token);
   const navigate = useNavigate();
-  const [topic, setTopic] = useState('order');
-  const [subject, setSubject] = useState('');
-  const [message, setMessage] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!message.trim()) return toast.error('Please describe your issue');
-    setSubmitting(true);
-    try {
-      if (token) {
-        const convRes = await chatApi.createOrGetConversation({ type: 'support' });
-        await chatApi.sendMessage(convRes.data._id, {
-          content: `[${topic}] ${subject ? `${subject}: ` : ''}${message}`,
-        });
-        toast.success('Support thread opened');
-        navigate(`/messages/${convRes.data._id}`);
-      } else {
-        toast.success('Request received. Log in to track support replies.');
-        setSubject('');
-        setMessage('');
+  const formik = useFormik({
+    initialValues: {
+      topic: 'order',
+      subject: '',
+      message: '',
+    },
+    validationSchema: supportSchema,
+    onSubmit: async (values, { setSubmitting, setErrors, setStatus, resetForm }) => {
+      setStatus('');
+      try {
+        if (token) {
+          const convRes = await chatApi.createOrGetConversation({ type: 'support' });
+          await chatApi.sendMessage(convRes.data._id, {
+            content: `[${values.topic}] ${values.subject ? `${values.subject}: ` : ''}${values.message}`,
+          });
+          toast.success('Support thread opened');
+          navigate(`/messages/${convRes.data._id}`);
+        } else {
+          toast.success('Request received. Log in to track support replies.');
+          resetForm();
+        }
+      } catch (err) {
+        applyFormikApiError(err, { setErrors, setStatus }, 'Could not submit support request');
+      } finally {
+        setSubmitting(false);
       }
-    } catch (err) {
-      toast.error(err.message || 'Could not submit support request');
-    } finally {
-      setSubmitting(false);
-    }
-  };
+    },
+  });
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -45,11 +48,14 @@ export default function SupportPage() {
       />
 
       <Card>
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <FormErrorBanner error={formik.status} className="mb-4" />
+        <form onSubmit={formik.handleSubmit} noValidate className="space-y-4">
           <Select
             label="Topic"
-            value={topic}
-            onChange={(e) => setTopic(e.target.value)}
+            name="topic"
+            value={formik.values.topic}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
             options={[
               { value: 'order', label: 'Order or payment issue' },
               { value: 'rental', label: 'Rental or deposit issue' },
@@ -60,30 +66,29 @@ export default function SupportPage() {
           />
           <Input
             label="Subject"
-            value={subject}
-            onChange={(e) => setSubject(e.target.value)}
+            name="subject"
+            value={formik.values.subject}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={formik.touched.subject && formik.errors.subject}
             placeholder="Brief summary"
           />
-          <div>
-            <label htmlFor="sup-msg" className="mb-1.5 block text-xs font-semibold text-[#1C2230]">
-              Details
-            </label>
-            <textarea
-              id="sup-msg"
-              rows={5}
-              required
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Describe what happened..."
-              className="w-full rounded-[8px] border border-[#DDD6C5] bg-white p-3 text-sm"
-            />
-          </div>
-          <Button type="submit" disabled={submitting}>
-            {submitting ? 'Submitting...' : 'Submit support request'}
+          <Input
+            label="Details"
+            as="textarea"
+            name="message"
+            rows={5}
+            value={formik.values.message}
+            onChange={formik.handleChange}
+            onBlur={formik.handleBlur}
+            error={formik.touched.message && formik.errors.message}
+            placeholder="Describe what happened..."
+          />
+          <Button type="submit" disabled={formik.isSubmitting}>
+            {formik.isSubmitting ? 'Submitting...' : 'Submit support request'}
           </Button>
         </form>
       </Card>
     </div>
   );
 }
-

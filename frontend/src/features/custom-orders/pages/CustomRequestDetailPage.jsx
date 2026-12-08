@@ -6,6 +6,7 @@ import { customOrdersApi } from '../api';
 import { chatApi } from '../../chat/api';
 import { ordersApi } from '../../orders/api';
 import {
+  BackButton,
   Button,
   Card,
   ChatBubble,
@@ -123,9 +124,12 @@ export default function CustomRequestDetailPage() {
   return (
     <div className="space-y-6">
       <div className="space-y-3">
-        <h1 className="font-heading text-2xl font-semibold text-[#1F2F5C] sm:text-3xl">
-          Custom request: {detail.brief?.garmentType || '[GARMENT]'}
-        </h1>
+        <div className="flex items-center gap-3">
+          <BackButton fallbackTo="/account/custom" />
+          <h1 className="font-heading text-2xl font-semibold text-[#1F2F5C] sm:text-3xl">
+            Custom request: {detail.brief?.garmentType || '[GARMENT]'}
+          </h1>
+        </div>
         <Stepper steps={STEPS} currentIndex={stepIndex} />
       </div>
 

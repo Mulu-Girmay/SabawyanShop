@@ -57,14 +57,14 @@ export default function ImageUploader({
       <p className="text-xs text-[#4A4F5B]">{hint}</p>
 
       {images.length > 0 && (
-        <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-5">
           {images.map((src, idx) => (
             <div key={idx} className="relative overflow-hidden rounded-[8px] border border-[#DDD6C5] bg-[#EDE5D4]">
               <img src={src} alt={`Upload ${idx + 1}`} loading="lazy" className="aspect-square w-full object-cover" />
               <button
                 type="button"
                 onClick={() => removeAt(idx)}
-                className="min-h-[32px] w-full bg-white/95 text-xs font-semibold text-[#B3433F]"
+                className="min-h-[44px] w-full bg-white/95 text-xs font-semibold text-[#B3433F] hover:bg-[#FDF4F3]"
               >
                 Remove
               </button>

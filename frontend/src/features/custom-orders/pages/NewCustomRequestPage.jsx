@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useFormik } from 'formik';
 import toast from 'react-hot-toast';
 import { customOrdersApi } from '../api';
 import { accountApi } from '../../account/api';
 import {
   Button,
   Card,
+  FormErrorBanner,
   ImageUploader,
   Input,
   PageHeader,
   Select,
   Stepper,
 } from '../../../shared/components';
+import { customRequestSchema } from '../../../shared/validation/schemas';
+import { applyFormikApiError } from '../../../shared/utils/errorMessages';
 
 const WIZARD_STEPS = ['Design brief', 'Measurements', 'Submit'];
 
@@ -22,63 +26,82 @@ export default function NewCustomRequestPage() {
   const [step, setStep] = useState(0);
   const [measurements, setMeasurements] = useState([]);
   const [referenceImages, setReferenceImages] = useState([]);
-  const [submitting, setSubmitting] = useState(false);
-
-  const [form, setForm] = useState({
-    sellerId: params.get('sellerId') || '',
-    sourceListingId: params.get('listingId') || '',
-    garmentType: '',
-    cultureOrStyle: '',
-    fabricPreferences: '',
-    colorPreferences: '',
-    occasion: '',
-    eventDate: '',
-    budgetMin: '',
-    budgetMax: '',
-    notes: '',
-    measurementsId: '',
-    inPersonMeasurement: false,
-  });
+  const [serverFieldErrors, setServerFieldErrors] = useState({});
 
   useEffect(() => {
     accountApi.getMeasurements().then((res) => setMeasurements(res.data || [])).catch(() => {});
   }, []);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!form.sellerId) {
-      return toast.error('Select a seller from a listing or seller shop first (sellerId required)');
-    }
-    setSubmitting(true);
-    try {
-      const res = await customOrdersApi.createRequest({
-        sellerId: form.sellerId,
-        sourceListingId: form.sourceListingId || null,
-        brief: {
-          garmentType: form.garmentType,
-          cultureOrStyle: form.cultureOrStyle,
-          referenceImages,
-          fabricPreferences: form.fabricPreferences,
-          colorPreferences: form.colorPreferences,
-          occasion: form.occasion,
-          eventDate: form.eventDate || undefined,
-          budgetRange: {
-            min: Number(form.budgetMin) || undefined,
-            max: Number(form.budgetMax) || undefined,
-            currency: 'ETB',
+  const formik = useFormik({
+    initialValues: {
+      sellerId: params.get('sellerId') || '',
+      sourceListingId: params.get('listingId') || '',
+      garmentType: '',
+      cultureOrStyle: '',
+      fabricPreferences: '',
+      colorPreferences: '',
+      occasion: '',
+      eventDate: '',
+      budgetMin: '',
+      budgetMax: '',
+      notes: '',
+      measurementsId: '',
+      inPersonMeasurement: false,
+    },
+    validationSchema: customRequestSchema,
+    onSubmit: async (values, { setSubmitting, setErrors, setStatus }) => {
+      setStatus('');
+      setServerFieldErrors({});
+      try {
+        const res = await customOrdersApi.createRequest({
+          sellerId: values.sellerId,
+          sourceListingId: values.sourceListingId || null,
+          brief: {
+            garmentType: values.garmentType,
+            cultureOrStyle: values.cultureOrStyle,
+            referenceImages,
+            fabricPreferences: values.fabricPreferences,
+            colorPreferences: values.colorPreferences,
+            occasion: values.occasion,
+            eventDate: values.eventDate || undefined,
+            budgetRange: {
+              min: Number(values.budgetMin) || undefined,
+              max: Number(values.budgetMax) || undefined,
+              currency: 'ETB',
+            },
+            notes: values.notes,
           },
-          notes: form.notes,
-        },
-        measurementsId: form.inPersonMeasurement ? null : form.measurementsId || null,
-        inPersonMeasurement: form.inPersonMeasurement,
+          measurementsId: values.inPersonMeasurement ? null : values.measurementsId || null,
+          inPersonMeasurement: values.inPersonMeasurement,
+        });
+        toast.success('Custom design brief submitted');
+        navigate(`/account/custom/${res.data._id}`);
+      } catch (err) {
+        const msg = applyFormikApiError(err, { setErrors, setStatus }, 'Could not submit request');
+        if (err?.fieldErrors) setServerFieldErrors(err.fieldErrors);
+        toast.error(msg);
+      } finally {
+        setSubmitting(false);
+      }
+    },
+  });
+
+  const handleNext = async () => {
+    if (step === 0) {
+      const errs = await formik.validateForm();
+      formik.setTouched({
+        sellerId: true,
+        garmentType: true,
+        budgetMin: true,
+        budgetMax: true,
+        notes: true,
       });
-      toast.success('Custom design brief submitted');
-      navigate(`/account/custom/${res.data._id}`);
-    } catch (err) {
-      toast.error(err.message || 'Could not submit request');
-    } finally {
-      setSubmitting(false);
+      if (Object.keys(errs).length > 0) {
+        toast.error('Please fix the highlighted brief fields before continuing');
+        return;
+      }
     }
+    setStep((s) => Math.min(2, s + 1));
   };
 
   return (
@@ -90,78 +113,95 @@ export default function NewCustomRequestPage() {
 
       <Stepper steps={WIZARD_STEPS} currentIndex={step} />
 
-      <form onSubmit={handleSubmit} className="space-y-6 pb-20">
+      <FormErrorBanner error={formik.status} fieldErrors={serverFieldErrors} />
+
+      <form onSubmit={formik.handleSubmit} noValidate className="space-y-6 pb-20">
         {step === 0 && (
           <Card className="space-y-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Input
                 label="Seller ID"
-                required
-                value={form.sellerId}
-                onChange={(e) => setForm({ ...form, sellerId: e.target.value })}
+                name="sellerId"
+                value={formik.values.sellerId}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={formik.touched.sellerId && formik.errors.sellerId}
                 hint="Prefilled when opened from a listing or seller shop"
               />
               <Input
                 label="Garment type"
-                required
+                name="garmentType"
                 placeholder="Wedding habesha kemis, Kaba, Tilf..."
-                value={form.garmentType}
-                onChange={(e) => setForm({ ...form, garmentType: e.target.value })}
+                value={formik.values.garmentType}
+                onChange={formik.handleChange}
+                onBlur={formik.handleBlur}
+                error={formik.touched.garmentType && formik.errors.garmentType}
               />
               <Input
                 label="Culture or style reference"
-                value={form.cultureOrStyle}
-                onChange={(e) => setForm({ ...form, cultureOrStyle: e.target.value })}
+                name="cultureOrStyle"
+                value={formik.values.cultureOrStyle}
+                onChange={formik.handleChange}
               />
               <Input
                 label="Occasion"
-                value={form.occasion}
-                onChange={(e) => setForm({ ...form, occasion: e.target.value })}
+                name="occasion"
+                value={formik.values.occasion}
+                onChange={formik.handleChange}
                 placeholder="Wedding, Timket, Graduation"
               />
               <Input
                 label="Fabric preferences"
-                value={form.fabricPreferences}
-                onChange={(e) => setForm({ ...form, fabricPreferences: e.target.value })}
+                name="fabricPreferences"
+                value={formik.values.fabricPreferences}
+                onChange={formik.handleChange}
                 placeholder="Shemma cotton, silk border..."
               />
               <Input
                 label="Color preferences"
-                value={form.colorPreferences}
-                onChange={(e) => setForm({ ...form, colorPreferences: e.target.value })}
+                name="colorPreferences"
+                value={formik.values.colorPreferences}
+                onChange={formik.handleChange}
               />
               <Input
                 label="Event date"
+                name="eventDate"
                 type="date"
-                value={form.eventDate}
-                onChange={(e) => setForm({ ...form, eventDate: e.target.value })}
+                value={formik.values.eventDate}
+                onChange={formik.handleChange}
               />
               <div className="grid grid-cols-2 gap-2">
                 <Input
                   label="Budget min (ETB)"
+                  name="budgetMin"
                   type="number"
-                  value={form.budgetMin}
-                  onChange={(e) => setForm({ ...form, budgetMin: e.target.value })}
+                  value={formik.values.budgetMin}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={formik.touched.budgetMin && formik.errors.budgetMin}
                 />
                 <Input
                   label="Budget max (ETB)"
+                  name="budgetMax"
                   type="number"
-                  value={form.budgetMax}
-                  onChange={(e) => setForm({ ...form, budgetMax: e.target.value })}
+                  value={formik.values.budgetMax}
+                  onChange={formik.handleChange}
+                  onBlur={formik.handleBlur}
+                  error={formik.touched.budgetMax && formik.errors.budgetMax}
                 />
               </div>
             </div>
 
-            <div>
-              <label htmlFor="cr-notes" className="mb-1.5 block text-xs font-semibold">Design notes</label>
-              <textarea
-                id="cr-notes"
-                rows={3}
-                value={form.notes}
-                onChange={(e) => setForm({ ...form, notes: e.target.value })}
-                className="w-full rounded-[8px] border border-[#DDD6C5] bg-white p-3 text-sm"
-              />
-            </div>
+            <Input
+              label="Design notes"
+              as="textarea"
+              name="notes"
+              rows={3}
+              value={formik.values.notes}
+              onChange={formik.handleChange}
+              onBlur={formik.handleBlur}
+              error={formik.touched.notes && formik.errors.notes}
+            />
 
             <ImageUploader label="Reference images" images={referenceImages} onChange={setReferenceImages} max={6} />
           </Card>
@@ -172,18 +212,20 @@ export default function NewCustomRequestPage() {
             <label className="flex min-h-[44px] items-center gap-2 text-sm font-semibold">
               <input
                 type="checkbox"
-                checked={form.inPersonMeasurement}
-                onChange={(e) => setForm({ ...form, inPersonMeasurement: e.target.checked })}
+                name="inPersonMeasurement"
+                checked={formik.values.inPersonMeasurement}
+                onChange={formik.handleChange}
                 className="h-5 w-5"
               />
               Be measured in person by the tailor
             </label>
 
-            {!form.inPersonMeasurement && (
+            {!formik.values.inPersonMeasurement && (
               <Select
                 label="Select saved measurement profile"
-                value={form.measurementsId}
-                onChange={(e) => setForm({ ...form, measurementsId: e.target.value })}
+                name="measurementsId"
+                value={formik.values.measurementsId}
+                onChange={formik.handleChange}
               >
                 <option value="">Choose saved profile (manage in Profile &gt; Measurements)</option>
                 {measurements.map((m) => (
@@ -199,9 +241,9 @@ export default function NewCustomRequestPage() {
         {step === 2 && (
           <Card className="space-y-2 text-sm">
             <h2 className="font-heading text-lg font-semibold text-[#1F2F5C]">Review brief</h2>
-            <p><strong>Garment:</strong> {form.garmentType || '—'}</p>
-            <p><strong>Culture / style:</strong> {form.cultureOrStyle || '—'}</p>
-            <p><strong>Event date:</strong> {form.eventDate || '—'}</p>
+            <p><strong>Garment:</strong> {formik.values.garmentType || '—'}</p>
+            <p><strong>Culture / style:</strong> {formik.values.cultureOrStyle || '—'}</p>
+            <p><strong>Event date:</strong> {formik.values.eventDate || '—'}</p>
             <p><strong>Reference images:</strong> {referenceImages.length}</p>
           </Card>
         )}
@@ -211,10 +253,10 @@ export default function NewCustomRequestPage() {
             Back
           </Button>
           {step < 2 ? (
-            <Button onClick={() => setStep((s) => Math.min(2, s + 1))}>Next step</Button>
+            <Button onClick={handleNext}>Next step</Button>
           ) : (
-            <Button type="submit" disabled={submitting}>
-              {submitting ? 'Submitting...' : 'Send custom request'}
+            <Button type="submit" disabled={formik.isSubmitting}>
+              {formik.isSubmitting ? 'Submitting...' : 'Send custom request'}
             </Button>
           )}
         </div>
