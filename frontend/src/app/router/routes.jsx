@@ -1,4 +1,4 @@
-import { createBrowserRouter, Navigate, Outlet } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import PublicLayout from '../layouts/PublicLayout';
 import AuthLayout from '../layouts/AuthLayout';
 import AccountLayout from '../layouts/AccountLayout';
@@ -14,7 +14,7 @@ const page = (loader) => async () => {
 };
 
 export const router = createBrowserRouter([
-  // Public (9 pages)
+  // Public (Phase 1 + Support reference)
   {
     element: <PublicLayout />,
     children: [
@@ -30,7 +30,7 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // Authentication (5 pages; redirect away if already logged in)
+  // Authentication (Phase 1 — redirect away if already logged in)
   {
     element: <RequireGuest><AuthLayout /></RequireGuest>,
     children: [
@@ -42,10 +42,12 @@ export const router = createBrowserRouter([
     ],
   },
 
-  // Buyer and renter account (17 pages) + Seller application
+  // Buyer and renter account (Phase 1 + Pattern reference pages)
   {
     element: <RequireAuth><AccountLayout /></RequireAuth>,
     children: [
+      { path: '/account/profile', lazy: page(() => import('../../features/account/pages/ProfilePage')) },
+      { path: '/seller/apply', lazy: page(() => import('../../features/seller/pages/ApplicationPage')) },
       { path: '/cart', lazy: page(() => import('../../features/cart/pages/CartPage')) },
       { path: '/checkout', lazy: page(() => import('../../features/cart/pages/CheckoutPage')) },
       { path: '/account/orders', lazy: page(() => import('../../features/orders/pages/MyOrdersPage')) },
@@ -54,20 +56,13 @@ export const router = createBrowserRouter([
       { path: '/messages/:conversationId?', lazy: page(() => import('../../features/chat/pages/MessagesPage')) },
       { path: '/account/wishlist', lazy: page(() => import('../../features/account/pages/WishlistPage')) },
       { path: '/notifications', lazy: page(() => import('../../features/notifications/pages/NotificationsPage')) },
-      { path: '/account/profile', lazy: page(() => import('../../features/account/pages/ProfilePage')) },
-      { path: '/listings/:id/rent', lazy: page(() => import('../../features/rentals/pages/BookRentalPage')) },
-      { path: '/account/rentals', lazy: page(() => import('../../features/rentals/pages/MyRentalsPage')) },
-      { path: '/account/rentals/:id', lazy: page(() => import('../../features/rentals/pages/RentalDetailPage')) },
-      { path: '/custom/new', lazy: page(() => import('../../features/custom-orders/pages/NewCustomRequestPage')) },
-      { path: '/account/custom', lazy: page(() => import('../../features/custom-orders/pages/MyCustomRequestsPage')) },
       { path: '/account/custom/:id', lazy: page(() => import('../../features/custom-orders/pages/CustomRequestDetailPage')) },
-      { path: '/account/disputes', lazy: page(() => import('../../features/disputes/pages/MyDisputesPage')) },
-      { path: '/account/disputes/:id', lazy: page(() => import('../../features/disputes/pages/DisputeDetailPage')) },
-      { path: '/seller/apply', lazy: page(() => import('../../features/seller/pages/ApplicationPage')) },
+      // Phase 3 & 4 Buyer routes to be built on "continue":
+      // /listings/:id/rent, /account/rentals, /account/rentals/:id, /custom/new, /account/custom, /account/disputes, /account/disputes/:id
     ],
   },
 
-  // Seller (approved seller role)
+  // Seller (Phase 1 — approved seller role)
   {
     element: <RequireAuth><RequireRole role="seller"><SellerLayout /></RequireRole></RequireAuth>,
     children: [
@@ -76,20 +71,13 @@ export const router = createBrowserRouter([
       { path: '/seller/listings/new', lazy: page(() => import('../../features/seller/pages/ListingFormPage')) },
       { path: '/seller/listings/:id/edit', lazy: page(() => import('../../features/seller/pages/ListingFormPage')) },
       { path: '/seller/settings', lazy: page(() => import('../../features/seller/pages/ShopSettingsPage')) },
-      { path: '/seller/orders', lazy: page(() => import('../../features/seller/pages/SellerOrdersPage')) },
-      { path: '/seller/orders/:id', lazy: page(() => import('../../features/seller/pages/SellerOrderDetailPage')) },
-      { path: '/seller/fees', lazy: page(() => import('../../features/seller/pages/FeeLedgerPage')) },
-      { path: '/seller/listings/:id/availability', lazy: page(() => import('../../features/seller/pages/AvailabilityPage')) },
-      { path: '/seller/rentals', lazy: page(() => import('../../features/seller/pages/SellerRentalsPage')) },
-      { path: '/seller/rentals/:id', lazy: page(() => import('../../features/seller/pages/SellerRentalDetailPage')) },
-      { path: '/seller/custom', lazy: page(() => import('../../features/seller/pages/SellerCustomRequestsPage')) },
-      { path: '/seller/custom/:id', lazy: page(() => import('../../features/seller/pages/SellerCustomRequestDetailPage')) },
-      { path: '/seller/contacts', lazy: page(() => import('../../features/seller/pages/ContactsPage')) },
-      { path: '/seller/reviews', lazy: page(() => import('../../features/seller/pages/SellerReviewsPage')) },
+      // Phase 2, 3 & 4 Seller routes to be built on "continue":
+      // /seller/orders, /seller/orders/:id, /seller/fees, /seller/listings/:id/availability,
+      // /seller/rentals, /seller/rentals/:id, /seller/custom, /seller/custom/:id, /seller/contacts, /seller/reviews
     ],
   },
 
-  // Admin (19 pages; admin role + 2FA verified)
+  // Admin (Phase 1 — admin role + 2FA verified)
   {
     element: <RequireAuth><RequireRole role="admin"><AdminLayout /></RequireRole></RequireAuth>,
     children: [
@@ -101,22 +89,9 @@ export const router = createBrowserRouter([
       { path: '/admin/sellers/:id', lazy: page(() => import('../../features/admin/pages/SellerDetailPage')) },
       { path: '/admin/listings', lazy: page(() => import('../../features/admin/pages/ListingsPage')) },
       { path: '/admin/categories', lazy: page(() => import('../../features/admin/pages/CategoriesPage')) },
-      { path: '/admin/orders', lazy: page(() => import('../../features/admin/pages/OrdersPage')) },
-      { path: '/admin/finance', lazy: page(() => import('../../features/admin/pages/FinancePage')) },
-      { path: '/admin/settings', lazy: page(() => import('../../features/admin/pages/SettingsPage')) },
-      { path: '/admin/rentals', lazy: page(() => import('../../features/admin/pages/RentalsPage')) },
-      { path: '/admin/custom', lazy: page(() => import('../../features/admin/pages/CustomOrdersPage')) },
-      { path: '/admin/disputes', lazy: page(() => import('../../features/admin/pages/DisputesPage')) },
-      { path: '/admin/disputes/:id', lazy: page(() => import('../../features/admin/pages/DisputeDetailPage')) },
-      { path: '/admin/reports', lazy: page(() => import('../../features/admin/pages/ReportsPage')) },
-      { path: '/admin/content', lazy: page(() => import('../../features/admin/pages/ContentPage')) },
-      { path: '/admin/audit', lazy: page(() => import('../../features/admin/pages/AuditPage')) },
-      {
-        element: <RequireRole role="super_admin"><Outlet /></RequireRole>,
-        children: [
-          { path: '/admin/staff', lazy: page(() => import('../../features/admin/pages/StaffPage')) },
-        ],
-      },
+      // Phase 2, 3 & 4 Admin routes to be built on "continue":
+      // /admin/orders, /admin/finance, /admin/settings, /admin/rentals, /admin/custom,
+      // /admin/disputes, /admin/disputes/:id, /admin/reports, /admin/content, /admin/audit, /admin/staff
     ],
   },
 

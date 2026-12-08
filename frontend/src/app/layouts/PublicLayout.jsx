@@ -1,51 +1,75 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
-import { useI18n } from '../providers/I18nProvider';
+import { useI18n } from '../../shared/hooks/useI18n';
 import { clearCredentials } from '../../features/auth/slice';
+import TeletStripe from '../../shared/components/TeletStripe';
 
 export default function PublicLayout() {
   const dispatch = useDispatch();
   const { user, token } = useSelector((s) => s.auth);
   const cartCount = useSelector((s) => s.cart.items?.length || 0);
-  const unreadNotifs = useSelector((s) => s.notifications.unreadCount || 0);
   const { language, setLanguage, currency, setCurrency, t } = useI18n();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const navLinks = [
+    { to: '/shop?mode=sale', label: t('nav.buy') },
+    { to: '/shop?mode=rent', label: t('nav.rent') },
+    { to: '/custom/new', label: t('nav.customOrders') },
+    { to: '/seller/apply', label: t('nav.sellWithUs') },
+  ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-stone-50 text-stone-900">
-      <header className="sticky top-0 z-30 border-b border-stone-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-6">
-            <Link to="/" className="flex items-center gap-2 text-lg font-bold text-emerald-900">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-800 text-amber-300 text-sm">
-                ሰ
-              </span>
-              <span>{t('brand')}</span>
+    <div className="min-h-screen flex flex-col bg-[#F6F1E7] text-[#1C2230]">
+      <header className="sticky top-0 z-30 bg-[#F6F1E7]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Toggle navigation menu"
+              onClick={() => setMenuOpen((v) => !v)}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-[#DDD6C5] bg-white text-sm font-medium text-[#1C2230] md:hidden"
+            >
+              Menu
+            </button>
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] items-center font-heading text-xl font-bold text-[#1F2F5C]"
+            >
+              Sabawyan
             </Link>
-            <nav className="hidden items-center gap-4 text-sm font-medium text-stone-700 md:flex">
-              <NavLink to="/shop" className="hover:text-emerald-800">{t('nav.shop')}</NavLink>
-              <NavLink to="/how-it-works" className="hover:text-emerald-800">{t('nav.howItWorks')}</NavLink>
-              <NavLink to="/help/faq" className="hover:text-emerald-800">Help</NavLink>
-              <NavLink to="/support" className="hover:text-emerald-800">{t('nav.support')}</NavLink>
-            </nav>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-sm">
+          <nav aria-label="Main navigation" className="hidden items-center gap-1 md:flex">
+            {navLinks.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                className="inline-flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <label htmlFor="pub-lang" className="sr-only">Language</label>
             <select
-              aria-label="Language"
+              id="pub-lang"
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
-              className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+              className="hidden min-h-[44px] rounded-[8px] border border-[#DDD6C5] bg-white px-2.5 text-xs font-medium text-[#1C2230] sm:inline-block"
             >
               <option value="en">EN</option>
               <option value="am">አማርኛ</option>
-              <option value="om">Afaan Oromoo</option>
-              <option value="ti">ትግርኛ</option>
             </select>
+
+            <label htmlFor="pub-curr" className="sr-only">Currency</label>
             <select
-              aria-label="Currency"
+              id="pub-curr"
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className="rounded-lg border border-stone-300 bg-white px-2 py-1 text-xs"
+              className="hidden min-h-[44px] rounded-[8px] border border-[#DDD6C5] bg-white px-2.5 text-xs font-medium text-[#1C2230] sm:inline-block"
             >
               <option value="ETB">ETB</option>
               <option value="USD">USD</option>
@@ -55,64 +79,108 @@ export default function PublicLayout() {
 
             {token ? (
               <>
-                <Link to="/cart" className="rounded-lg px-2.5 py-1.5 hover:bg-stone-100">
+                <Link
+                  to="/cart"
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] border border-[#DDD6C5] bg-white px-3 text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
+                >
                   {t('nav.cart')} ({cartCount})
                 </Link>
-                <Link to="/notifications" className="rounded-lg px-2.5 py-1.5 hover:bg-stone-100">
-                  Alerts ({unreadNotifs})
-                </Link>
-                <Link to="/account/orders" className="rounded-lg px-2.5 py-1.5 font-medium text-emerald-800 hover:bg-emerald-50">
+                <Link
+                  to="/account/orders"
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#1F2F5C] px-3.5 text-sm font-semibold text-white hover:bg-[#3B5B92]"
+                >
                   {t('nav.account')}
                 </Link>
-                {user?.sellerProfile?.verificationStatus === 'approved' ? (
-                  <Link to="/seller" className="rounded-lg bg-amber-100 px-2.5 py-1.5 font-medium text-amber-900">
-                    {t('nav.seller')}
-                  </Link>
-                ) : (
-                  <Link to="/seller/apply" className="rounded-lg px-2.5 py-1.5 text-stone-700 hover:bg-stone-100">
-                    Sell
-                  </Link>
-                )}
-                {user?.isAdmin && (
-                  <Link to="/admin" className="rounded-lg bg-stone-900 px-2.5 py-1.5 text-white">
-                    {t('nav.admin')}
+                {user?.sellerProfile?.verificationStatus === 'approved' && (
+                  <Link
+                    to="/seller"
+                    className="hidden min-h-[44px] items-center rounded-[8px] bg-[#D6ECEE] px-3 text-sm font-semibold text-[#134B52] sm:inline-flex"
+                  >
+                    Seller
                   </Link>
                 )}
                 <button
                   type="button"
                   onClick={() => dispatch(clearCredentials())}
-                  className="rounded-lg px-2.5 py-1.5 text-stone-600 hover:bg-stone-100"
+                  className="hidden min-h-[44px] rounded-[8px] px-2.5 text-xs font-medium text-[#4A4F5B] hover:bg-[#EDE5D4] sm:inline-flex sm:items-center"
                 >
                   {t('auth.logout')}
                 </button>
               </>
             ) : (
               <>
-                <Link to="/login" className="rounded-lg px-3 py-1.5 font-medium text-stone-700 hover:bg-stone-100">
+                <Link
+                  to="/login"
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] border border-[#DDD6C5] bg-white px-3.5 text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
+                >
                   {t('auth.login')}
                 </Link>
-                <Link to="/register" className="rounded-lg bg-emerald-800 px-3 py-1.5 font-medium text-white hover:bg-emerald-900">
-                  {t('auth.register')}
+                <Link
+                  to="/register"
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#1F2F5C] px-4 text-sm font-semibold text-white hover:bg-[#3B5B92]"
+                >
+                  {t('auth.signUp')}
                 </Link>
               </>
             )}
           </div>
         </div>
+
+        {menuOpen && (
+          <div className="border-t border-[#DDD6C5] bg-white px-4 py-3 md:hidden">
+            <div className="flex flex-col gap-1">
+              {navLinks.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  onClick={() => setMenuOpen(false)}
+                  className="inline-flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
+                >
+                  {item.label}
+                </NavLink>
+              ))}
+              <div className="mt-2 flex gap-2">
+                <select
+                  aria-label="Mobile language"
+                  value={language}
+                  onChange={(e) => setLanguage(e.target.value)}
+                  className="min-h-[44px] flex-1 rounded-[8px] border border-[#DDD6C5] bg-white px-2.5 text-xs"
+                >
+                  <option value="en">EN</option>
+                  <option value="am">አማርኛ</option>
+                </select>
+                <select
+                  aria-label="Mobile currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className="min-h-[44px] flex-1 rounded-[8px] border border-[#DDD6C5] bg-white px-2.5 text-xs"
+                >
+                  <option value="ETB">ETB</option>
+                  <option value="USD">USD</option>
+                  <option value="EUR">EUR</option>
+                  <option value="GBP">GBP</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <TeletStripe />
       </header>
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
         <Outlet />
       </main>
 
-      <footer className="border-t border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 py-6 text-xs text-stone-600 sm:flex-row">
-          <p>© {new Date().getFullYear()} SabawyanShop — Ethiopian Cultural Marketplace</p>
+      <footer className="border-t border-[#DDD6C5] bg-white">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-4 px-4 py-6 text-xs text-[#4A4F5B] sm:flex-row sm:items-center">
+          <p>SabawyanShop — Ethiopian Cultural Marketplace</p>
           <div className="flex flex-wrap gap-4">
-            <Link to="/how-it-works" className="hover:text-emerald-800">How It Works</Link>
-            <Link to="/help/rental-policy" className="hover:text-emerald-800">Rental Policy</Link>
-            <Link to="/help/custom-order-policy" className="hover:text-emerald-800">Custom Policy</Link>
-            <Link to="/help/terms" className="hover:text-emerald-800">Terms</Link>
-            <Link to="/support" className="hover:text-emerald-800">Support</Link>
+            <Link to="/how-it-works" className="inline-flex min-h-[44px] items-center hover:text-[#1F2F5C]">How it works</Link>
+            <Link to="/help/rental-policy" className="inline-flex min-h-[44px] items-center hover:text-[#1F2F5C]">Rental policy</Link>
+            <Link to="/help/custom-order-policy" className="inline-flex min-h-[44px] items-center hover:text-[#1F2F5C]">Custom policy</Link>
+            <Link to="/help/terms" className="inline-flex min-h-[44px] items-center hover:text-[#1F2F5C]">Terms</Link>
+            <Link to="/support" className="inline-flex min-h-[44px] items-center hover:text-[#1F2F5C]">Support</Link>
           </div>
         </div>
       </footer>

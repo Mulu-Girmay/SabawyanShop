@@ -1,65 +1,98 @@
+import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { clearCredentials } from '../../features/auth/slice';
+import TeletStripe from '../../shared/components/TeletStripe';
 
-const NAV_ITEMS = [
-  { to: '/account/orders', label: 'My Orders' },
-  { to: '/account/rentals', label: 'My Rentals' },
-  { to: '/account/custom', label: 'Custom Requests' },
+const ACCOUNT_NAV = [
+  { to: '/account/orders', label: 'My orders' },
+  { to: '/account/rentals', label: 'My rentals' },
+  { to: '/account/custom', label: 'Custom requests' },
   { to: '/messages', label: 'Messages' },
   { to: '/notifications', label: 'Notifications' },
   { to: '/account/wishlist', label: 'Wishlist' },
-  { to: '/account/disputes', label: 'My Disputes' },
-  { to: '/account/profile', label: 'Profile & Settings' },
+  { to: '/account/disputes', label: 'My disputes' },
+  { to: '/account/profile', label: 'Profile & settings' },
   { to: '/cart', label: 'Cart' },
-  { to: '/seller/apply', label: 'Become a Seller' },
+  { to: '/seller/apply', label: 'Sell with us' },
 ];
 
 export default function AccountLayout() {
   const dispatch = useDispatch();
   const user = useSelector((s) => s.auth.user);
+  const [navOpen, setNavOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-900">
-      <header className="border-b border-stone-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3">
-          <div className="flex items-center gap-4">
-            <Link to="/" className="font-bold text-emerald-900">SabawyanShop</Link>
-            <Link to="/shop" className="text-sm text-stone-600 hover:text-emerald-800">Browse Catalog</Link>
+    <div className="min-h-screen flex flex-col bg-[#F6F1E7] text-[#1C2230]">
+      <header className="sticky top-0 z-30 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Toggle account menu"
+              onClick={() => setNavOpen((v) => !v)}
+              className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[8px] border border-[#DDD6C5] px-3 text-sm font-medium md:hidden"
+            >
+              Menu
+            </button>
+            <Link to="/" className="inline-flex min-h-[44px] items-center font-heading text-xl font-bold text-[#1F2F5C]">
+              Sabawyan
+            </Link>
+            <Link to="/shop" className="hidden min-h-[44px] items-center text-sm text-[#4A4F5B] hover:text-[#1F2F5C] sm:inline-flex">
+              Catalog
+            </Link>
           </div>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="text-stone-600">{user?.fullName || user?.username}</span>
+
+          <div className="flex items-center gap-2 text-sm">
+            <span className="hidden text-[#4A4F5B] sm:inline">{user?.fullName || user?.username}</span>
             {user?.sellerProfile?.verificationStatus === 'approved' && (
-              <Link to="/seller" className="rounded bg-amber-100 px-2.5 py-1 text-xs font-medium text-amber-900">
-                Seller Hub
+              <Link
+                to="/seller"
+                className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#D6ECEE] px-3 text-xs font-semibold text-[#134B52]"
+              >
+                Seller hub
+              </Link>
+            )}
+            {user?.isAdmin && (
+              <Link
+                to="/admin"
+                className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#E3E9F4] px-3 text-xs font-semibold text-[#1F2F5C]"
+              >
+                Admin
               </Link>
             )}
             <button
               type="button"
               onClick={() => dispatch(clearCredentials())}
-              className="rounded px-2.5 py-1 text-xs text-stone-600 hover:bg-stone-100"
+              className="min-h-[44px] rounded-[8px] border border-[#DDD6C5] px-3 text-xs font-medium text-[#1C2230] hover:bg-[#EDE5D4]"
             >
-              Logout
+              Log out
             </button>
           </div>
         </div>
+        <TeletStripe />
       </header>
 
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 md:grid-cols-[220px_1fr]">
-        <aside className="space-y-1 rounded-xl border border-stone-200 bg-white p-3 h-fit">
-          {NAV_ITEMS.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              className={({ isActive }) =>
-                `block rounded-lg px-3 py-2 text-sm font-medium ${
-                  isActive ? 'bg-emerald-800 text-white' : 'text-stone-700 hover:bg-stone-100'
-                }`
-              }
-            >
-              {item.label}
-            </NavLink>
-          ))}
+      <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-6 px-4 py-6 md:grid-cols-[220px_1fr]">
+        <aside className={`${navOpen ? 'block' : 'hidden'} h-fit rounded-[12px] border border-[#DDD6C5] bg-white p-3 md:block`}>
+          <nav aria-label="Account navigation" className="space-y-1">
+            {ACCOUNT_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => setNavOpen(false)}
+                className={({ isActive }) =>
+                  `flex min-h-[44px] items-center rounded-[8px] px-3 text-sm font-medium ${
+                    isActive
+                      ? 'bg-[#1F2F5C] text-white'
+                      : 'text-[#1C2230] hover:bg-[#EDE5D4]'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
         </aside>
         <main className="min-w-0">
           <Outlet />

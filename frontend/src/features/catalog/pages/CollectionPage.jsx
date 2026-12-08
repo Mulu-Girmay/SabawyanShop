@@ -1,22 +1,28 @@
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { catalogApi } from '../api';
-import { ListingCard, PageHeader, EmptyState } from '../../../shared/components';
+import { CatalogSkeleton, EmptyState, ListingCard, PageHeader } from '../../../shared/components';
 
 export default function CollectionPage() {
   const { slug } = useParams();
   const [collection, setCollection] = useState(null);
   const [fallbackListings, setFallbackListings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     setLoading(true);
+    setError('');
     catalogApi
       .getCollectionBySlug(slug)
       .then((res) => setCollection(res.data))
       .catch(async () => {
-        const res = await catalogApi.getListings({ culture: slug }).catch(() => ({ data: [] }));
-        setFallbackListings(res.data || []);
+        try {
+          const res = await catalogApi.getListings({ culture: slug });
+          setFallbackListings(res.data || []);
+        } catch (err) {
+          setError(err.message || 'Could not load collection');
+        }
       })
       .finally(() => setLoading(false));
   }, [slug]);
@@ -27,10 +33,12 @@ export default function CollectionPage() {
     <div>
       <PageHeader
         title={collection?.title?.en || `Collection: ${slug}`}
-        subtitle={collection?.description?.en || 'Curated cultural heritage selection'}
+        subtitle={collection?.description?.en || 'Curated Ethiopian cultural items'}
       />
       {loading ? (
-        <p className="text-sm text-stone-500">Loading collection...</p>
+        <CatalogSkeleton />
+      ) : error ? (
+        <EmptyState title="Unable to load collection" description={error} />
       ) : items.length === 0 ? (
         <EmptyState title="No items in this collection yet" />
       ) : (

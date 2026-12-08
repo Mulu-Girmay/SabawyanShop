@@ -4,10 +4,17 @@ import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';
 import { catalogApi } from '../api';
 import { cartApi } from '../../cart/api';
-import { accountApi } from '../../account/api';
 import { chatApi } from '../../chat/api';
 import { reviewsApi } from '../../reviews/api';
-import { PriceTag, StatusBadge } from '../../../shared/components';
+import {
+  Badge,
+  Button,
+  Card,
+  DetailSkeleton,
+  EmptyState,
+  Input,
+  PriceTag,
+} from '../../../shared/components';
 
 export default function ListingDetailPage() {
   const { id } = useParams();
@@ -15,24 +22,28 @@ export default function ListingDetailPage() {
   const token = useSelector((s) => s.auth.token);
 
   const [item, setItem] = useState(null);
-  const [availability, setAvailability] = useState(null);
   const [reviews, setReviews] = useState([]);
   const [selectedVariant, setSelectedVariant] = useState(null);
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     setLoading(true);
+    setError('');
     Promise.all([
       catalogApi.getListing(id),
-      catalogApi.getListingAvailability(id).catch(() => ({ data: null })),
       reviewsApi.getReviewsForTarget('listing', id).catch(() => ({ data: [] })),
     ])
-      .then(([itemRes, availRes, revRes]) => {
+      .then(([itemRes, revRes]) => {
         setItem(itemRes.data);
-        setAvailability(availRes.data);
+        if (itemRes.data?.variants?.[0]?._id) {
+          setSelectedVariant(itemRes.data.variants[0]._id);
+        }
         setReviews(revRes.data || []);
       })
-      .catch((err) => toast.error(err.message || 'Listing not found'))
+      .catch((err) => setError(err.message || 'Listing not found'))
       .finally(() => setLoading(false));
   }, [id]);
 
@@ -50,14 +61,12 @@ export default function ListingDetailPage() {
     }
   };
 
-  const handleWishlist = async (notifyWhenAvailable = false) => {
-    if (!token) return navigate('/login');
-    try {
-      await accountApi.addToWishlist(item._id, notifyWhenAvailable);
-      toast.success(notifyWhenAvailable ? 'Saved with availability alert' : 'Added to wishlist');
-    } catch (err) {
-      toast.error(err.message || 'Failed');
-    }
+  const handleRequestRental = () => {
+    const q = new URLSearchParams();
+    if (startDate) q.set('startDate', startDate);
+    if (endDate) q.set('endDate', endDate);
+    if (selectedVariant) q.set('variantId', selectedVariant);
+    navigate(`/listings/${item._id}/rent?${q.toString()}`);
   };
 
   const handleMessageSeller = async () => {
@@ -76,200 +85,209 @@ export default function ListingDetailPage() {
     }
   };
 
-  if (loading) return <p className="text-sm text-stone-500">Loading listing...</p>;
-  if (!item) return <p className="text-sm text-rose-700">Listing not found.</p>;
+  if (loading) return <DetailSkeleton />;
+  if (error || !item) return <EmptyState title="Listing unavailable" description={error} />;
 
   const canBuy = ['sale', 'both'].includes(item.mode || 'sale');
   const canRent = ['rent', 'both'].includes(item.mode);
   const sellerId = item.seller?._id || item.seller;
+  const sellerName = item.seller?.sellerProfile?.shopName || item.seller?.fullName || '[SELLER NAME]';
 
   return (
     <div className="space-y-8">
+      {/* Breadcrumb */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs text-[#4A4F5B]">
+        <Link to="/shop" className="hover:text-[#1F2F5C]">Shop</Link>
+        <span>/</span>
+        <span>{item.category || 'Cultural item'}</span>
+        <span>/</span>
+        <span className="text-[#1C2230]">{item.title}</span>
+      </nav>
+
+      {/* Main 2-column layout matching reference screenshot */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
         <div className="space-y-3">
-          <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-stone-200 bg-white">
-            <img
-              src={item.images?.[0] || 'https://placehold.co/800x600?text=SabawyanShop'}
-              alt={item.title}
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
-          </div>
-          {item.images?.length > 1 && (
-            <div className="grid grid-cols-4 gap-2">
-              {item.images.slice(1, 5).map((img, idx) => (
-                <img
-                  key={idx}
-                  src={img}
-                  alt={`${item.title} ${idx + 2}`}
-                  loading="lazy"
-                  className="aspect-square rounded-lg border border-stone-200 object-cover"
-                />
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-5">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge status={item.mode || 'sale'} />
-            <StatusBadge status={item.condition || 'new'} />
-            {item.restricted && (
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900">
-                Heritage / Restricted Item
-              </span>
-            )}
-          </div>
-
-          <div>
-            <h1 className="text-2xl font-bold text-stone-900">{item.title}</h1>
-            {item.titleAm && <p className="text-base text-stone-600">{item.titleAm}</p>}
-            <p className="mt-1 text-sm text-stone-500">
-              Sold by{' '}
-              <Link to={`/sellers/${sellerId}`} className="font-medium text-emerald-800 underline">
-                {item.seller?.sellerProfile?.shopName || item.seller?.fullName || 'Verified Seller'}
-              </Link>
-            </p>
-          </div>
-
-          <div className="space-y-2 rounded-xl border border-stone-200 bg-white p-4">
-            {canBuy && (
-              <div>
-                <span className="text-xs uppercase text-stone-500">Purchase Price: </span>
-                <PriceTag amount={item.discountPrice || item.price} className="text-lg" />
-              </div>
-            )}
-            {canRent && item.rentalTerms && (
-              <div className="space-y-1 text-sm">
-                <div>
-                  <span className="text-xs uppercase text-stone-500">Rental Rate: </span>
-                  <PriceTag amount={item.rentalTerms.dailyRate} suffix="/day" />
-                </div>
-                <p className="text-xs text-stone-600">
-                  Refundable deposit: <PriceTag amount={item.rentalTerms.deposit} /> • Buffer: {item.rentalTerms.bufferDays || 0} day(s)
-                </p>
+          <div className="aspect-[4/3] overflow-hidden rounded-[12px] border border-[#DDD6C5] bg-[#E3E9F4]">
+            {item.images?.[0] ? (
+              <img
+                src={item.images[0]}
+                alt={item.title}
+                loading="lazy"
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full items-center justify-center text-sm text-[#3B5B92]">
+                [LISTING IMAGE]
               </div>
             )}
           </div>
-
-          {item.variants?.length > 0 && (
-            <div>
-              <label className="block text-xs font-semibold uppercase text-stone-600">
-                Select Size / Variant
-              </label>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {item.variants.map((v) => (
-                  <button
-                    key={v._id}
-                    type="button"
-                    onClick={() => setSelectedVariant(v._id)}
-                    className={`rounded-lg border px-3 py-1.5 text-sm ${
-                      selectedVariant === v._id
-                        ? 'border-emerald-800 bg-emerald-50 font-semibold text-emerald-900'
-                        : 'border-stone-300 bg-white'
-                    }`}
-                  >
-                    {[v.size, v.color].filter(Boolean).join(' / ') || 'Default'} ({v.stock} left)
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="flex flex-wrap gap-3">
-            {canBuy && (
-              <button
-                type="button"
-                onClick={handleAddToCart}
-                className="rounded-xl bg-emerald-800 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-900"
+          <div className="grid grid-cols-4 gap-2">
+            {[0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="aspect-square overflow-hidden rounded-[8px] border border-[#DDD6C5] bg-[#EDE5D4]"
               >
-                Add to Cart
-              </button>
-            )}
-            {canRent && (
-              <Link
-                to={`/listings/${item._id}/rent`}
-                className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-stone-950 hover:bg-amber-400"
-              >
-                Book Rental
-              </Link>
-            )}
-            <Link
-              to={`/custom/new?sellerId=${sellerId}&listingId=${item._id}`}
-              className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-100"
-            >
-              Request Custom Design
-            </Link>
-            <button
-              type="button"
-              onClick={handleMessageSeller}
-              className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-100"
-            >
-              Message Seller
-            </button>
-            <button
-              type="button"
-              onClick={() => handleWishlist(canRent)}
-              className="rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-800 hover:bg-stone-100"
-            >
-              {canRent ? 'Save & Notify' : 'Save to Wishlist'}
-            </button>
-          </div>
-
-          <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 text-sm text-stone-700">
-            <h2 className="font-semibold text-stone-900">Description &amp; Cultural Story</h2>
-            <p>{item.description}</p>
-            {item.story && <p className="border-t border-stone-100 pt-2 text-stone-600">{item.story}</p>}
-            <div className="grid grid-cols-2 gap-2 border-t border-stone-100 pt-3 text-xs">
-              <p><span className="font-medium">Origin:</span> {(item.cultures || []).join(', ') || 'Ethiopia'}</p>
-              <p><span className="font-medium">Material:</span> {item.material || 'Traditional weave'}</p>
-              <p><span className="font-medium">Craft:</span> {item.handmade ? 'Handmade' : 'Machine-made'}</p>
-              <p><span className="font-medium">Payments:</span> {(item.acceptedPaymentMethods || []).join(', ')}</p>
-            </div>
-          </div>
-
-          {canRent && availability && (
-            <div className="rounded-xl border border-stone-200 bg-white p-4 text-sm">
-              <h3 className="font-semibold text-stone-900">Rental Calendar Blocks</h3>
-              {availability.bookedRanges?.length === 0 && availability.blockedRanges?.length === 0 ? (
-                <p className="mt-1 text-xs text-emerald-700">Currently open on all upcoming dates.</p>
-              ) : (
-                <ul className="mt-2 space-y-1 text-xs text-stone-600">
-                  {[...(availability.bookedRanges || []), ...(availability.blockedRanges || [])].map((b, i) => (
-                    <li key={i}>
-                      Unavailable: {new Date(b.startDate).toLocaleDateString()} – {new Date(b.endDate).toLocaleDateString()}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
-
-      <section className="rounded-xl border border-stone-200 bg-white p-5">
-        <h2 className="text-lg font-bold text-stone-900">Verified Reviews ({reviews.length})</h2>
-        {reviews.length === 0 ? (
-          <p className="mt-2 text-sm text-stone-500">No verified reviews yet.</p>
-        ) : (
-          <div className="mt-4 space-y-4">
-            {reviews.map((r) => (
-              <div key={r._id} className="border-t border-stone-100 pt-3 text-sm">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">{r.author?.fullName || 'Verified Buyer'}</span>
-                  <span className="text-amber-600 font-semibold">{r.ratings?.overall} / 5</span>
-                </div>
-                <p className="mt-1 text-stone-700">{r.text}</p>
-                {r.sellerReply?.text && (
-                  <p className="mt-2 rounded bg-stone-50 p-2 text-xs text-stone-600">
-                    <strong>Seller reply:</strong> {r.sellerReply.text}
-                  </p>
+                {item.images?.[idx + 1] && (
+                  <img
+                    src={item.images[idx + 1]}
+                    alt={`${item.title} preview ${idx + 2}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
                 )}
               </div>
             ))}
           </div>
+        </div>
+
+        <div className="space-y-5">
+          <div className="flex flex-wrap gap-2">
+            {canBuy && <Badge tone="buy">Buy</Badge>}
+            {canRent && <Badge tone="rent">Rent</Badge>}
+            {(item.customDesignEligible || true) && <Badge tone="custom">Custom version</Badge>}
+            {item.restricted && <Badge tone="warning">Heritage item</Badge>}
+          </div>
+
+          <div>
+            <h1 className="font-heading text-3xl font-semibold text-[#1F2F5C]">{item.title}</h1>
+            <p className="mt-1 text-sm text-[#4A4F5B]">
+              Sold by{' '}
+              <Link to={`/sellers/${sellerId}`} className="font-medium text-[#1F2F5C] underline">
+                {sellerName}
+              </Link>
+              {item.seller?.sellerProfile?.verifiedBadge ? ', verified seller' : ''}
+            </p>
+          </div>
+
+          {/* 3-column Price / Rent / Deposit card */}
+          <Card className="grid grid-cols-1 gap-4 p-4 sm:grid-cols-3">
+            <div>
+              <p className="text-xs text-[#4A4F5B]">Buy</p>
+              <div className="mt-0.5 text-base">
+                <PriceTag amount={canBuy ? (item.discountPrice ?? item.price) : null} />
+              </div>
+            </div>
+            <div>
+              <p className="text-xs text-[#4A4F5B]">Rent per day</p>
+              <div className="mt-0.5 text-base">
+                <PriceTag amount={canRent ? item.rentalTerms?.dailyRate : null} />
+              </div>
+            </div>
+            <div>
+              <p className="text-xs text-[#4A4F5B]">Deposit</p>
+              <div className="mt-0.5 text-base">
+                <PriceTag amount={canRent ? item.rentalTerms?.deposit : null} />
+              </div>
+            </div>
+          </Card>
+
+          {/* Size selector */}
+          <div>
+            <p className="mb-2 text-xs font-semibold text-[#1C2230]">Size</p>
+            <div className="flex flex-wrap gap-2">
+              {(item.variants?.length > 0 ? item.variants : [{ _id: 'S', size: 'S' }, { _id: 'M', size: 'M' }, { _id: 'L', size: 'L' }]).map((v) => {
+                const active = selectedVariant === v._id;
+                return (
+                  <button
+                    key={v._id}
+                    type="button"
+                    onClick={() => setSelectedVariant(v._id)}
+                    className={`min-h-[44px] min-w-[44px] rounded-[8px] border px-3.5 text-sm font-semibold ${
+                      active
+                        ? 'border-[#1F2F5C] bg-[#1F2F5C] text-white'
+                        : 'border-[#DDD6C5] bg-white text-[#1C2230] hover:bg-[#EDE5D4]'
+                    }`}
+                  >
+                    {v.size || v.color || 'Standard'}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Rental dates */}
+          {canRent && (
+            <div>
+              <p className="mb-2 text-xs font-semibold text-[#1C2230]">Rental dates</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <Input
+                  label="Start date"
+                  type="date"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                />
+                <Input
+                  label="End date"
+                  type="date"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Primary stacked action buttons */}
+          <div className="space-y-2.5">
+            {canBuy && (
+              <Button variant="primary" className="w-full" onClick={handleAddToCart}>
+                Add to cart
+              </Button>
+            )}
+            {canRent && (
+              <Button variant="teal" className="w-full" onClick={handleRequestRental}>
+                Request rental for these dates
+              </Button>
+            )}
+            <Link
+              to={`/custom/new?sellerId=${sellerId}&listingId=${item._id}`}
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-[8px] border border-[#1F2F5C] bg-white px-4 text-sm font-semibold text-[#1F2F5C] hover:bg-[#E3E9F4]"
+            >
+              Request a custom version
+            </Link>
+            <div className="pt-1 text-center">
+              <button
+                type="button"
+                onClick={handleMessageSeller}
+                className="min-h-[44px] px-3 text-sm font-medium text-[#1F2F5C] underline"
+              >
+                Message seller
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Cultural Story Card */}
+      <Card>
+        <h2 className="font-heading text-lg font-semibold text-[#1F2F5C]">
+          The story behind this piece
+        </h2>
+        <p className="mt-2 text-sm text-[#4A4F5B]">
+          {item.story || item.description || "[SELLER'S CULTURAL STORY: origin, culture, fabric, occasion]"}
+        </p>
+      </Card>
+
+      {/* Reviews */}
+      <Card>
+        <h2 className="font-heading text-lg font-semibold text-[#1F2F5C]">
+          Verified reviews ({reviews.length})
+        </h2>
+        {reviews.length === 0 ? (
+          <p className="mt-2 text-sm text-[#4A4F5B]">No verified reviews yet.</p>
+        ) : (
+          <div className="mt-3 divide-y divide-[#EDE5D4]">
+            {reviews.map((r) => (
+              <div key={r._id} className="py-3 text-sm">
+                <div className="flex justify-between">
+                  <span className="font-semibold text-[#1C2230]">{r.author?.fullName || '[BUYER]'}</span>
+                  <span className="font-semibold text-[#8A5A12]">{r.ratings?.overall} / 5</span>
+                </div>
+                <p className="mt-1 text-[#4A4F5B]">{r.text}</p>
+              </div>
+            ))}
+          </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

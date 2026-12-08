@@ -1,22 +1,8 @@
-import { createContext, useContext, useState } from 'react';
+import { useState } from 'react';
 import { en, am } from '../../shared/i18n';
+import { I18nContext } from '../../shared/hooks/useI18n';
 
 const dictionaries = { en, am, om: en, ti: en };
-const I18nContext = createContext(null);
-
-export function useI18n() {
-  const ctx = useContext(I18nContext);
-  if (!ctx) {
-    return {
-      language: 'en',
-      setLanguage: () => {},
-      currency: 'USD',
-      setCurrency: () => {},
-      t: (path) => path,
-    };
-  }
-  return ctx;
-}
 
 export default function I18nProvider({ children }) {
   const [language, setLangState] = useState(

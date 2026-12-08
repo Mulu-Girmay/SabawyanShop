@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { catalogApi } from '../api';
-import { ListingCard, PageHeader, StatusBadge, EmptyState } from '../../../shared/components';
+import { Badge, Card, CatalogSkeleton, EmptyState, ListingCard, PageHeader } from '../../../shared/components';
 
 export default function SellerShopPage() {
   const { id } = useParams();
   const [seller, setSeller] = useState(null);
   const [listings, setListings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
+    setLoading(true);
     Promise.all([
       catalogApi.getSellerShop(id),
       catalogApi.getSellerListings(id).catch(() => ({ data: [] })),
@@ -18,11 +20,12 @@ export default function SellerShopPage() {
         setSeller(sRes.data);
         setListings(lRes.data || []);
       })
+      .catch((err) => setError(err.message || 'Seller shop not found'))
       .finally(() => setLoading(false));
   }, [id]);
 
-  if (loading) return <p className="text-sm text-stone-500">Loading seller shop...</p>;
-  if (!seller) return <EmptyState title="Seller not found" />;
+  if (loading) return <CatalogSkeleton />;
+  if (error || !seller) return <EmptyState title="Seller not found" description={error} />;
 
   const profile = seller.sellerProfile || {};
 
@@ -30,30 +33,24 @@ export default function SellerShopPage() {
     <div className="space-y-6">
       <PageHeader
         title={profile.shopName || seller.fullName}
-        subtitle={profile.description || profile.specialty || 'Verified Cultural Artisan'}
+        subtitle={profile.description || profile.specialty || '[SELLER SPECIALTY]'}
         actions={
           <Link
             to={`/custom/new?sellerId=${seller._id}`}
-            className="rounded-xl bg-emerald-800 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-900"
+            className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#F3E4C2] px-4 text-sm font-semibold text-[#5E3C08]"
           >
-            Request Custom Design
+            Request custom order
           </Link>
         }
       />
 
-      <div className="flex flex-wrap items-center gap-3 rounded-xl border border-stone-200 bg-white p-4 text-sm">
-        <StatusBadge status={profile.verificationStatus || 'approved'} />
-        {profile.verifiedBadge && <span className="font-medium text-emerald-800">✓ Verified Seller</span>}
+      <Card className="flex flex-wrap items-center gap-3 text-sm">
+        <Badge status={profile.verificationStatus || 'approved'} />
+        {profile.verifiedBadge && <Badge tone="success">Verified seller</Badge>}
         <span>Rating: {(profile.ratingAvg || 0).toFixed(1)} ({profile.ratingCount || 0})</span>
         <span>Sales: {profile.totalSales || 0}</span>
         <span>Rentals: {profile.totalRentals || 0}</span>
-      </div>
-
-      {profile.vacationMode?.enabled && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          Seller is currently in vacation mode: {profile.vacationMode.message || 'Orders paused temporarily.'}
-        </div>
-      )}
+      </Card>
 
       {listings.length === 0 ? (
         <EmptyState title="No active listings from this seller yet" />

@@ -1,10 +1,84 @@
 @import 'tailwindcss';
 
-*, *::before, *::after {
+@theme {
+  --color-indigo-primary: #1F2F5C;
+  --color-indigo-mid: #3B5B92;
+  --color-indigo-light: #E3E9F4;
+
+  --color-cotton-bg: #F6F1E7;
+  --color-cotton-warm: #EDE5D4;
+  --color-cotton-border: #DDD6C5;
+
+  --color-ink: #1C2230;
+  --color-ink-secondary: #4A4F5B;
+
+  --color-buy-bg: #E3E9F4;
+  --color-buy-text: #1F2F5C;
+  --color-rent-bg: #D6ECEE;
+  --color-rent-text: #134B52;
+  --color-rent-teal: #1F6F78;
+  --color-custom-bg: #F3E4C2;
+  --color-custom-text: #5E3C08;
+  --color-custom-ochre: #8A5A12;
+
+  --color-status-success: #2F7D6D;
+  --color-status-warning: #8A5A12;
+  --color-status-danger: #B3433F;
+
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Fraunces', Georgia, serif;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+}
+
+:root {
+  --bg-page: #F6F1E7;
+  --bg-warm: #EDE5D4;
+  --bg-card: #FFFFFF;
+  --border-cotton: #DDD6C5;
+  --text-ink: #1C2230;
+  --text-secondary: #4A4F5B;
+  --indigo-primary: #1F2F5C;
+  --indigo-mid: #3B5B92;
+  --indigo-light: #E3E9F4;
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  background-color: var(--bg-page);
+  color: var(--text-ink);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-heading {
+  font-family: 'Fraunces', Georgia, serif;
+  color: var(--text-ink);
+}
+
+/* Brand motif: thin repeating indigo/cotton "telet" stripe */
+.telet-stripe {
+  height: 5px;
+  width: 100%;
+  background-image: repeating-linear-gradient(90deg,
+      #1F2F5C 0px,
+      #1F2F5C 18px,
+      #F6F1E7 18px,
+      #F6F1E7 24px,
+      #1F2F5C 24px,
+      #1F2F5C 29px,
+      #F6F1E7 29px,
+      #F6F1E7 35px);
 }

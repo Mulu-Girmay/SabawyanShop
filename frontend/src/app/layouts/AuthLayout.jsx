@@ -1,17 +1,41 @@
 import { Link, Outlet } from 'react-router-dom';
+import { useI18n } from '../../shared/hooks/useI18n';
+import TeletStripe from '../../shared/components/TeletStripe';
 
 export default function AuthLayout() {
+  const { language, setLanguage } = useI18n();
+
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-stone-50 px-4 py-10">
-      <Link to="/" className="mb-6 flex items-center gap-2 text-2xl font-bold text-emerald-900">
-        <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-800 text-amber-300 text-base">
-          ሰ
-        </span>
-        <span>SabawyanShop</span>
-      </Link>
-      <div className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-sm">
-        <Outlet />
-      </div>
+    <div className="min-h-screen flex flex-col bg-[#F6F1E7] text-[#1C2230]">
+      <header className="bg-white">
+        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center font-heading text-xl font-bold text-[#1F2F5C]"
+          >
+            Sabawyan
+          </Link>
+          <div>
+            <label htmlFor="auth-lang" className="sr-only">Language</label>
+            <select
+              id="auth-lang"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="min-h-[44px] rounded-[8px] border border-[#DDD6C5] bg-white px-2.5 text-xs font-medium text-[#1C2230]"
+            >
+              <option value="en">EN</option>
+              <option value="am">አማርኛ</option>
+            </select>
+          </div>
+        </div>
+        <TeletStripe />
+      </header>
+
+      <main className="flex flex-1 items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md rounded-[12px] border border-[#DDD6C5] bg-white p-6">
+          <Outlet />
+        </div>
+      </main>
     </div>
   );
 }

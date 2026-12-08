@@ -1,9 +1,9 @@
 export default function EmptyState({ title = 'No items found', description, action }) {
   return (
-    <div className="rounded-xl border border-dashed border-stone-300 bg-white p-10 text-center">
-      <p className="text-base font-medium text-stone-800">{title}</p>
-      {description && <p className="mt-1 text-sm text-stone-500">{description}</p>}
-      {action && <div className="mt-4">{action}</div>}
+    <div className="rounded-[12px] border border-[#DDD6C5] bg-white p-8 text-center sm:p-10">
+      <p className="font-heading text-lg font-medium text-[#1C2230]">{title}</p>
+      {description && <p className="mt-1.5 text-sm text-[#4A4F5B]">{description}</p>}
+      {action && <div className="mt-5 flex justify-center">{action}</div>}
     </div>
   );
 }

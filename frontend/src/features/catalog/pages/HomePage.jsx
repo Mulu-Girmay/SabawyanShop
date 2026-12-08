@@ -1,109 +1,144 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { catalogApi } from '../api';
-import { ListingCard, EmptyState } from '../../../shared/components';
+import { Badge, Card, CatalogSkeleton, EmptyState, ListingCard } from '../../../shared/components';
+
+const DEFAULT_CARDS = [
+  { key: 'habesha', title: 'Habesha kemis', badge: 'Buy', tone: 'buy', to: '/shop?search=habesha+kemis' },
+  { key: 'netela', title: 'Netela and gabi', badge: 'Rent', tone: 'rent', to: '/shop?mode=rent' },
+  { key: 'masinko', title: 'Masinko', badge: 'Buy', tone: 'buy', to: '/shop?search=masinko' },
+  { key: 'bridal', title: 'Bridal set', badge: 'Custom', tone: 'custom', to: '/custom/new' },
+];
 
 export default function HomePage() {
   const [listings, setListings] = useState([]);
-  const [categories, setCategories] = useState([]);
   const [collections, setCollections] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     Promise.all([
-      catalogApi.getListings({ limit: 8 }).catch(() => ({ data: [] })),
-      catalogApi.getCategories().catch(() => ({ data: [] })),
+      catalogApi.getListings({ limit: 4 }),
       catalogApi.getCollections().catch(() => ({ data: [] })),
-    ]).then(([lRes, cRes, colRes]) => {
-      setListings(lRes.data || []);
-      setCategories(cRes.data || []);
-      setCollections(colRes.data || []);
-      setLoading(false);
-    });
+    ])
+      .then(([lRes, cRes]) => {
+        setListings(lRes.data || []);
+        setCollections(cRes.data || []);
+      })
+      .catch((err) => setError(err.message || 'Could not load arrivals'))
+      .finally(() => setLoading(false));
   }, []);
 
   return (
-    <div className="space-y-10">
-      <section className="rounded-2xl bg-gradient-to-br from-emerald-950 via-emerald-900 to-stone-900 p-8 text-white sm:p-12">
-        <p className="text-xs font-semibold uppercase tracking-widest text-amber-300">
-          Ethiopian Cultural Marketplace
-        </p>
-        <h1 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">
-          Buy, Rent &amp; Custom-Tailor Authentic Ethiopian Heritage
-        </h1>
-        <p className="mt-3 max-w-xl text-sm text-emerald-100">
-          Habesha kemis, silver crosses, masinko &amp; krar, coffee ceremony sets, and bespoke cultural attire from verified artisans.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          <Link to="/shop?mode=sale" className="rounded-xl bg-amber-400 px-5 py-2.5 text-sm font-semibold text-stone-950 hover:bg-amber-300">
-            Shop Cultural Items
-          </Link>
-          <Link to="/shop?mode=rent" className="rounded-xl border border-emerald-400/50 bg-emerald-800/40 px-5 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800">
-            Rent for Events
-          </Link>
-          <Link to="/how-it-works" className="rounded-xl px-4 py-2.5 text-sm text-emerald-100 hover:text-white">
-            How It Works →
-          </Link>
+    <div className="space-y-12">
+      {/* Hero section matching reference design */}
+      <section className="grid grid-cols-1 items-center gap-8 py-4 lg:grid-cols-2">
+        <div>
+          <h1 className="font-heading text-4xl font-semibold leading-tight tracking-tight text-[#1F2F5C] sm:text-5xl">
+            Ethiopian heritage, worn, rented and made for you
+          </h1>
+          <p className="mt-4 max-w-lg text-base leading-relaxed text-[#4A4F5B]">
+            Buy, rent or commission traditional clothing and crafts from verified sellers across Ethiopia.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              to="/shop"
+              className="inline-flex min-h-[44px] items-center rounded-[8px] bg-[#1F2F5C] px-5 text-sm font-semibold text-white hover:bg-[#3B5B92]"
+            >
+              Browse collection
+            </Link>
+            <Link
+              to="/custom/new"
+              className="inline-flex min-h-[44px] items-center rounded-[8px] border border-[#1F2F5C] bg-white px-5 text-sm font-semibold text-[#1F2F5C] hover:bg-[#E3E9F4]"
+            >
+              Request a custom design
+            </Link>
+          </div>
+        </div>
+
+        <div className="aspect-[16/10] w-full overflow-hidden rounded-[12px] border border-[#DDD6C5] bg-[#E3E9F4]">
+          {collections[0]?.bannerImage ? (
+            <img
+              src={collections[0].bannerImage}
+              alt={collections[0].title?.en || 'Featured Ethiopian cultural collection'}
+              loading="lazy"
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center p-6 text-center text-sm text-[#3B5B92]">
+              [FEATURED COLLECTION IMAGE]
+            </div>
+          )}
         </div>
       </section>
 
-      {collections.length > 0 && (
-        <section>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-xl font-bold">Featured Collections</h2>
-            <Link to="/shop" className="text-sm font-medium text-emerald-800">Explore all</Link>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {collections.map((col) => (
-              <Link
-                key={col._id || col.slug}
-                to={`/collections/${col.slug}`}
-                className="rounded-xl border border-stone-200 bg-white p-5 hover:border-emerald-700"
-              >
-                <h3 className="font-semibold text-stone-900">{col.title?.en || col.slug}</h3>
-                {col.title?.am && <p className="text-xs text-stone-500">{col.title.am}</p>}
-                <p className="mt-2 text-sm text-stone-600">{col.description?.en || 'Curated cultural selection'}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+      {/* Three entry mode cards */}
+      <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Link to="/shop?mode=sale" className="block">
+          <Card className="h-full transition hover:border-[#1F2F5C]">
+            <h2 className="font-heading text-lg font-semibold text-[#1F2F5C]">Buy</h2>
+            <p className="mt-1.5 text-sm text-[#4A4F5B]">
+              Handmade garments, instruments and household crafts.
+            </p>
+          </Card>
+        </Link>
 
-      {categories.length > 0 && (
-        <section>
-          <h2 className="mb-4 text-xl font-bold">Browse by Category</h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {categories.map((cat) => (
-              <Link
-                key={cat._id || cat.slug}
-                to={`/shop?categoryId=${cat._id}`}
-                className="rounded-xl border border-stone-200 bg-white p-4 hover:border-emerald-700"
-              >
-                <p className="font-medium text-stone-900">{cat.name?.en}</p>
-                {cat.name?.am && <p className="text-xs text-stone-500">{cat.name.am}</p>}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
+        <Link to="/shop?mode=rent" className="block">
+          <Card className="h-full transition hover:border-[#1F6F78]">
+            <h2 className="font-heading text-lg font-semibold text-[#134B52]">Rent</h2>
+            <p className="mt-1.5 text-sm text-[#4A4F5B]">
+              Wedding wear and holiday outfits for the dates you need.
+            </p>
+          </Card>
+        </Link>
 
+        <Link to="/custom/new" className="block">
+          <Card className="h-full transition hover:border-[#8A5A12]">
+            <h2 className="font-heading text-lg font-semibold text-[#5E3C08]">Custom order</h2>
+            <p className="mt-1.5 text-sm text-[#4A4F5B]">
+              Share your design and measurements. The seller handles the rest.
+            </p>
+          </Card>
+        </Link>
+      </section>
+
+      {/* New arrivals */}
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-xl font-bold">New Arrivals</h2>
-          <Link to="/shop" className="text-sm font-medium text-emerald-800">View catalog →</Link>
+          <h2 className="font-heading text-2xl font-semibold text-[#1F2F5C]">New arrivals</h2>
+          <Link to="/shop" className="inline-flex min-h-[44px] items-center text-sm font-medium text-[#1F2F5C] underline">
+            View all
+          </Link>
         </div>
+
         {loading ? (
-          <p className="text-sm text-stone-500">Loading listings...</p>
-        ) : listings.length === 0 ? (
+          <CatalogSkeleton />
+        ) : error ? (
           <EmptyState
-            title="No listings published yet"
-            description="Check back soon or browse the catalog."
-            action={<Link to="/shop" className="rounded-lg bg-emerald-800 px-4 py-2 text-sm text-white">Open Catalog</Link>}
+            title="Could not load new arrivals"
+            description={error}
           />
-        ) : (
+        ) : listings.length > 0 ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {listings.map((item) => (
               <ListingCard key={item._id} item={item} />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {DEFAULT_CARDS.map((card) => (
+              <Link
+                key={card.key}
+                to={card.to}
+                className="overflow-hidden rounded-[12px] border border-[#DDD6C5] bg-white transition hover:border-[#3B5B92]"
+              >
+                <div className="aspect-[4/3] w-full bg-[#E3E9F4]" />
+                <div className="space-y-1.5 p-4">
+                  <Badge tone={card.tone}>{card.badge}</Badge>
+                  <h3 className="font-heading text-base font-semibold text-[#1C2230]">{card.title}</h3>
+                  <p className="text-xs font-medium text-[#4A4F5B]">[ETB PRICE]</p>
+                </div>
+              </Link>
             ))}
           </div>
         )}
