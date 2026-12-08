@@ -17,7 +17,7 @@ export default function BackButton({ fallbackTo = '/', label = '', className = '
       onClick={handleBack}
       aria-label="Go back to previous page"
       title="Back to previous page"
-      className={`inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-[#DDD6C5] bg-white px-2.5 text-sm font-medium text-[#1F2F5C] transition hover:bg-[#EDE5D4] ${className}`}
+      className={`hidden min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[8px] border border-[#DDD6C5] bg-white px-2.5 text-sm font-medium text-[#1F2F5C] transition hover:bg-[#EDE5D4] md:inline-flex ${className}`}
     >
       <svg
         aria-hidden="true"

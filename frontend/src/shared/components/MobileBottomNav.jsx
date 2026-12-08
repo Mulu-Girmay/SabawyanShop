@@ -67,6 +67,7 @@ export default function MobileBottomNav() {
         { to: '/shop', label: 'Shop', icon: 'shop' },
         { to: '/cart', label: 'Cart', icon: 'cart', badge: cartCount },
         { to: '/account/orders', label: 'Orders', icon: 'orders' },
+        { to: '/account/profile', label: 'Account', icon: 'account' },
       ]
     : [
         { to: '/', label: 'Home', icon: 'home', end: true },
@@ -80,7 +81,7 @@ export default function MobileBottomNav() {
       aria-label="Mobile bottom navigation"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-[#DDD6C5] bg-white/95 backdrop-blur md:hidden"
     >
-      <div className="mx-auto grid max-w-lg grid-cols-4">
+      <div className={`mx-auto grid max-w-lg ${tabs.length === 5 ? 'grid-cols-5' : 'grid-cols-4'}`}>
         {tabs.map((tab) => (
           <NavLink
             key={tab.to}

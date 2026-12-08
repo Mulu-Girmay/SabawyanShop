@@ -12,9 +12,10 @@ export default function AuthLayout() {
         <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
           <Link
             to="/"
-            className="inline-flex min-h-[44px] items-center font-heading text-xl font-bold text-[#1F2F5C]"
+            aria-label="Sabawyan home"
+            className="inline-flex min-h-[44px] items-center font-heading text-xl font-bold tracking-wide text-[#1F2F5C]"
           >
-            Sabawyan
+            SB
           </Link>
           <div className="flex items-center gap-2">
             <ThemeToggle />

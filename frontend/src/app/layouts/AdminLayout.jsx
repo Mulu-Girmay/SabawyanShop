@@ -38,7 +38,7 @@ export default function AdminLayout() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F6F1E7] text-[#1C2230] md:flex-row">
       <Sidebar
-        title="Sabawyan Admin"
+        title="SB Admin"
         subtitle={isSuper ? 'Super Admin' : 'Staff Admin'}
         homeTo="/admin"
         storeTo="/"

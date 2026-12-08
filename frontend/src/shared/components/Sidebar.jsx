@@ -41,11 +41,22 @@ export default function Sidebar({
         </div>
       </header>
 
+      {open && (
+        <button
+          type="button"
+          aria-label="Close sidebar menu"
+          onClick={() => setOpen(false)}
+          className="fixed inset-0 z-40 bg-black/25 md:hidden"
+        />
+      )}
+
       {/* Indigo left sidebar */}
       <aside
         className={`${
-          open ? 'block' : 'hidden'
-        } w-full shrink-0 bg-[#1F2F5C] p-4 text-white md:flex md:w-60 md:flex-col md:justify-between`}
+          open
+            ? 'fixed left-3 top-[68px] z-50 block max-h-[78vh] w-60 max-w-[78vw] overflow-y-auto rounded-[12px] shadow-xl'
+            : 'hidden'
+        } shrink-0 bg-[#1F2F5C] p-4 text-white md:static md:flex md:max-h-none md:w-60 md:flex-col md:justify-between md:rounded-none md:shadow-none`}
       >
         <div>
           <Link

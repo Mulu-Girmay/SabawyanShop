@@ -39,8 +39,12 @@ export default function AccountLayout() {
             >
               <HamburgerIcon open={navOpen} />
             </button>
-            <Link to="/" className="inline-flex min-h-[44px] items-center font-heading text-xl font-bold text-[#1F2F5C]">
-              Sabawyan
+            <Link
+              to="/"
+              aria-label="Sabawyan home"
+              className="inline-flex min-h-[44px] items-center font-heading text-xl font-bold tracking-wide text-[#1F2F5C]"
+            >
+              SB
             </Link>
             <Link to="/shop" className="hidden min-h-[44px] items-center text-sm text-[#4A4F5B] hover:text-[#1F2F5C] sm:inline-flex">
               Catalog
@@ -65,7 +69,21 @@ export default function AccountLayout() {
       </header>
 
       <div className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-3 px-4 py-4 pb-20 md:grid-cols-[220px_1fr] md:gap-4 md:pb-4">
-        <aside className={`${navOpen ? 'block' : 'hidden'} h-fit rounded-[12px] border border-[#DDD6C5] bg-white p-3 md:block`}>
+        {navOpen && (
+          <button
+            type="button"
+            aria-label="Close account menu"
+            onClick={() => setNavOpen(false)}
+            className="fixed inset-0 z-40 bg-black/20 md:hidden"
+          />
+        )}
+        <aside
+          className={`${
+            navOpen
+              ? 'fixed left-4 top-[68px] z-50 block max-h-[75vh] w-60 max-w-[78vw] overflow-y-auto shadow-xl'
+              : 'hidden'
+          } h-fit rounded-[12px] border border-[#DDD6C5] bg-white p-3 md:static md:block md:max-h-none md:w-auto md:shadow-none`}
+        >
           <nav aria-label="Account navigation" className="space-y-1">
             {ACCOUNT_NAV.map((item) => {
               const isSellerApply = item.to === '/seller/apply';

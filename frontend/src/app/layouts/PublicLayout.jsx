@@ -57,9 +57,10 @@ export default function PublicLayout() {
             </button>
             <Link
               to="/"
-              className="inline-flex min-h-[44px] items-center font-heading text-xl font-bold text-[#1F2F5C]"
+              aria-label="Sabawyan home"
+              className="inline-flex min-h-[44px] items-center font-heading text-xl font-bold tracking-wide text-[#1F2F5C]"
             >
-              Sabawyan
+              SB
             </Link>
           </div>
 
@@ -146,8 +147,17 @@ export default function PublicLayout() {
           </div>
         </div>
 
-        {menuOpen && (
-          <div className="border-t border-[#DDD6C5] bg-white px-4 py-3 md:hidden">
+      </header>
+
+      {menuOpen && (
+        <>
+          <button
+            type="button"
+            aria-label="Close navigation menu"
+            onClick={() => setMenuOpen(false)}
+            className="fixed inset-0 z-40 bg-black/20 md:hidden"
+          />
+          <div className="fixed left-4 top-[68px] z-50 max-h-[75vh] w-60 max-w-[78vw] overflow-y-auto rounded-[12px] border border-[#DDD6C5] bg-white p-3 shadow-xl md:hidden">
             <div className="flex flex-col gap-1">
               {navLinks.map((item) => (
                 <NavLink
@@ -226,8 +236,8 @@ export default function PublicLayout() {
               </div>
             </div>
           </div>
-        )}
-      </header>
+        </>
+      )}
 
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 pb-20 md:pb-6">
         <Outlet />
