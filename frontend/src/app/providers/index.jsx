@@ -1,4 +1,5 @@
 import { Provider } from 'react-redux';
+import { Toaster } from 'react-hot-toast';
 import { store } from '../../store';
 import ThemeProvider from './ThemeProvider';
 import I18nProvider from './I18nProvider';
@@ -9,7 +10,10 @@ export default function AppProviders({ children }) {
     <Provider store={store}>
       <ThemeProvider>
         <I18nProvider>
-          <SocketProvider>{children}</SocketProvider>
+          <SocketProvider>
+            {children}
+            <Toaster position="top-right" />
+          </SocketProvider>
         </I18nProvider>
       </ThemeProvider>
     </Provider>
