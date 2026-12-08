@@ -21,7 +21,12 @@ const authorizeConversationRoom = async (socket, conversationId) => {
         status: { $in: ["open", "under_review"] },
       }));
 
-    if (conv.type === "support" || conv.reported?.isReported || hasOpenDispute) {
+    if (
+      conv.type === "support" ||
+      conv.type === "dispute" ||
+      conv.reported?.isReported ||
+      hasOpenDispute
+    ) {
       await recordAuditLog({
         actorId: socket.userId,
         actorRole: "admin",

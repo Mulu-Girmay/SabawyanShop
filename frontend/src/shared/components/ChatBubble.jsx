@@ -1,4 +1,4 @@
-export default function ChatBubble({ message, isMine = false, children }) {
+export default function ChatBubble({ message, isMine = false, senderLabel = '', children }) {
   const attachments = message?.attachments || [];
   const cardType = message?.cardType;
   const cardData = message?.cardData;
@@ -12,6 +12,9 @@ export default function ChatBubble({ message, isMine = false, children }) {
             : 'bg-[#EDE5D4] text-[#1C2230]'
         }`}
       >
+        {senderLabel && !isMine && (
+          <p className="mb-1 text-[11px] font-semibold opacity-80">{senderLabel}</p>
+        )}
         {message?.content && <p className="break-words whitespace-pre-wrap">{message.content}</p>}
 
         {attachments.length > 0 && (

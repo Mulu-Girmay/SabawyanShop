@@ -6,6 +6,12 @@ import { chatApi } from '../api';
 import { socketClient } from '../../../shared/realtime/socketClient';
 import { isAdminUser, isApprovedSellerUser } from '../../../shared/utils/authRedirect';
 import {
+  formatConversationTitle,
+  formatParticipantSummary,
+  getUserDisplayName,
+  getUserRoleLabel,
+} from '../utils/participants';
+import {
   Button,
   Card,
   ChatBubble,
@@ -87,7 +93,7 @@ export default function MessagesPage() {
     socketClient.emit('join-conversation', conversationId);
     const handler = (msg) => {
       if (msg.conversation === conversationId) {
-        setMessages((prev) => [...prev, msg]);
+        setMessages((prev) => (prev.some((m) => m._id === msg._id) ? prev : [...prev, msg]));
       } else if (userId && String(msg?.sender?._id || msg?.sender || '') !== String(userId)) {
         setConversations((prev) =>
           prev.map((c) =>
@@ -144,7 +150,9 @@ export default function MessagesPage() {
         }),
       };
       const res = await chatApi.sendMessage(conversationId, payload);
-      setMessages((prev) => [...prev, res.data]);
+      setMessages((prev) =>
+        prev.some((m) => m._id === res.data?._id) ? prev : [...prev, res.data],
+      );
       setText('');
       setAttachmentUrl('');
       setMsgType('text');
@@ -199,14 +207,9 @@ export default function MessagesPage() {
 
   if (loading) return <ChatSkeleton />;
 
-  const receiver =
-    activeConv?.participants?.find((p) => (p._id || p) !== userId) ||
-    activeConv?.participants?.[0];
-  const receiverName =
-    receiver?.sellerProfile?.shopName ||
-    receiver?.fullName ||
-    receiver?.username ||
-    'Conversation';
+  const receiverName = formatConversationTitle(activeConv, userId);
+  const disputeSubtitle =
+    activeConv?.type === 'dispute' ? formatParticipantSummary(activeConv.participants) : '';
   const initials = receiverName
     .split(/\s+/)
     .slice(0, 2)
@@ -227,10 +230,7 @@ export default function MessagesPage() {
             <p className="p-3 text-xs text-[#4A4F5B]">No conversations yet.</p>
           ) : (
             conversations.map((c) => {
-              const other =
-                c.participants?.find((p) => (p._id || p) !== userId) || c.participants?.[0];
-              const otherName =
-                other?.sellerProfile?.shopName || other?.fullName || other?.username || 'Conversation';
+              const otherName = formatConversationTitle(c, userId);
               const muted = isConvMuted(c, userId);
               const unread = muted ? 0 : getConvUnread(c, userId);
 
@@ -318,8 +318,12 @@ export default function MessagesPage() {
                       <h2 className="truncate font-heading text-base font-semibold text-[#1C2230]">
                         {receiverName}
                       </h2>
-                      <p className="truncate text-xs capitalize text-[#4A4F5B]">
-                        {String(activeConv?.type || 'Direct message').replace(/_/g, ' ')}
+                      <p className="truncate text-xs text-[#4A4F5B]">
+                        {disputeSubtitle || (
+                          <span className="capitalize">
+                            {String(activeConv?.type || 'Direct message').replace(/_/g, ' ')}
+                          </span>
+                        )}
                         {isMuted ? ' · Muted' : ''}
                       </p>
                     </div>
@@ -446,6 +450,11 @@ export default function MessagesPage() {
                       key={m._id}
                       message={m}
                       isMine={(m.sender?._id || m.sender) === userId}
+                      senderLabel={
+                        activeConv?.type === 'dispute'
+                          ? `${getUserDisplayName(m.sender)} (${getUserRoleLabel(m.sender)})`
+                          : ''
+                      }
                     />
                   ))
                 )}

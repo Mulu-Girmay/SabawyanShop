@@ -125,3 +125,35 @@
     at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
     at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-09 00:13:47 [error]: Create booking error: Selected dates overlap with an existing booking, buffer, or blocked dates {"statusCode":409} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-09 00:13:47 [error]: Selected dates overlap with an existing booking, buffer, or blocked dates {"path":"/api/v1/bookings","method":"POST","ip":"127.0.0.1"} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-09 00:14:10 [error]: Create booking error: Selected dates overlap with an existing booking, buffer, or blocked dates {"statusCode":409} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-09 00:14:10 [error]: Selected dates overlap with an existing booking, buffer, or blocked dates {"path":"/api/v1/bookings","method":"POST","ip":"127.0.0.1"} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-09 00:14:10 [error]: Send message error: Setting.findOne(...).lean is not a function  TypeError: Setting.findOne(...).lean is not a function
+    at getSetting (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/settings.service.js:52:46)
+    at sendMessage (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/chat.controller.js:334:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+2026-12-09 00:14:10 [error]: Setting.findOne(...).lean is not a function {"path":"/api/v1/conversations/6b187322f87cd2bed74a20cd/messages","method":"POST","ip":"127.0.0.1"} TypeError: Setting.findOne(...).lean is not a function
+    at getSetting (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/services/settings.service.js:52:46)
+    at sendMessage (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/chat.controller.js:334:32)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+2026-12-09 00:14:26 [error]: Create booking error: Selected dates overlap with an existing booking, buffer, or blocked dates {"statusCode":409} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)
+2026-12-09 00:14:26 [error]: Selected dates overlap with an existing booking, buffer, or blocked dates {"path":"/api/v1/bookings","method":"POST","ip":"127.0.0.1"} Error: Selected dates overlap with an existing booking, buffer, or blocked dates
+    at file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:241:29
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async createBooking (file:///home/mulu/Personal%20Project/SabawyanShop/backend/src/controllers/booking.controller.js:230:28)

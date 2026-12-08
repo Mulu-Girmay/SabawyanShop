@@ -117,22 +117,20 @@ export default function Sidebar({
           )}
         </div>
 
-        <div className="mt-6 border-t border-[#3B5B92] pt-4 text-xs space-y-2">
-          <div className="hidden items-center justify-between px-3 md:flex">
-            <span className="text-[#E3E9F4]">Appearance</span>
-            <ThemeToggle variant="indigo" />
+        {footerLinks.length > 0 && (
+          <div className="mt-6 border-t border-[#3B5B92] pt-4 text-xs space-y-2">
+            {footerLinks.map((link) => (
+              <Link
+                key={link.to}
+                to={link.to}
+                onClick={() => setOpen(false)}
+                className="flex min-h-[44px] items-center rounded-[8px] px-3 text-[#E3E9F4] hover:bg-[#3B5B92]/50"
+              >
+                {link.label}
+              </Link>
+            ))}
           </div>
-          {footerLinks.map((link) => (
-            <Link
-              key={link.to}
-              to={link.to}
-              onClick={() => setOpen(false)}
-              className="flex min-h-[44px] items-center rounded-[8px] px-3 text-[#E3E9F4] hover:bg-[#3B5B92]/50"
-            >
-              {link.label}
-            </Link>
-          ))}
-        </div>
+        )}
       </aside>
     </>
   );

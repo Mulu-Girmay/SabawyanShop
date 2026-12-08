@@ -5,6 +5,7 @@ import CustomRequest from "../models/CustomRequest.js";
 import Conversation from "../models/Conversation.js";
 import User from "../models/User.js";
 import { notifyUser } from "../services/notification.service.js";
+import { ensureDisputeConversation } from "../services/disputeChat.service.js";
 import { recordAuditLog } from "../utils/audit.js";
 
 const loadDisputeRef = async (refType, refId) => {
@@ -60,13 +61,15 @@ export const openDispute = async (req, res, next) => {
       await ref.save();
     }
 
-    // Link conversation so admins can review chat evidence with audit log (FR-67)
+    // Link existing transaction chat as audit evidence (FR-67) and create
+    // a shared 3-party mediation chat room for buyer, seller, and admin.
     const convRefType =
       refType === "order" ? "Order" : refType === "booking" ? "Booking" : "CustomRequest";
     await Conversation.updateMany(
       { refType: convRefType, refId },
       { disputeId: dispute._id },
     );
+    const disputeConversation = await ensureDisputeConversation(dispute, req.user.id);
 
     // BR-8: Auto-flag seller if repeated disputes (>= 3)
     const sellerDisputeCount = await Dispute.countDocuments({
@@ -84,10 +87,24 @@ export const openDispute = async (req, res, next) => {
       title: "Dispute Opened",
       message: `Dispute #${dispute.disputeNumber} was opened regarding ${refType}.`,
       priority: "high",
-      data: { disputeId: dispute._id, refType, refId },
+      data: { disputeId: dispute._id, refType, refId, conversationId: disputeConversation?._id },
     });
 
-    res.status(201).json({ success: true, data: dispute });
+    const activeAdmins = await User.find({ isAdmin: true, isActive: true }).select("_id").lean();
+    for (const admin of activeAdmins) {
+      if (admin._id.toString() === req.user.id) continue;
+      await notifyUser({
+        recipient: admin._id,
+        sender: req.user.id,
+        type: "dispute",
+        title: `New Dispute #${dispute.disputeNumber}`,
+        message: `New ${refType.replace("_", " ")} dispute requires mediation.`,
+        priority: "high",
+        data: { disputeId: dispute._id, refType, refId, conversationId: disputeConversation?._id },
+      });
+    }
+
+    res.status(201).json({ success: true, data: dispute, conversation: disputeConversation });
   } catch (error) {
     next(error);
   }
@@ -128,8 +145,11 @@ export const getDisputeDetail = async (req, res, next) => {
       return res.status(403).json({ success: false, error: "Not authorized" });
     }
 
-    const ref = await loadDisputeRef(dispute.refType, dispute.refId);
-    res.json({ success: true, data: { dispute, reference: ref } });
+    const [ref, conversation] = await Promise.all([
+      loadDisputeRef(dispute.refType, dispute.refId),
+      ensureDisputeConversation(dispute, req.user.isAdmin ? req.user.id : null),
+    ]);
+    res.json({ success: true, data: { dispute, reference: ref, conversation } });
   } catch (error) {
     next(error);
   }

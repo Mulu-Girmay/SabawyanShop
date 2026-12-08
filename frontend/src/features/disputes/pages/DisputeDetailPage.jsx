@@ -18,6 +18,7 @@ import {
   Stepper,
 } from '../../../shared/components';
 import { formatDate } from '../../../shared/utils/formatters';
+import DisputeChatPanel from '../components/DisputeChatPanel';
 
 const DISPUTE_STEPS = ['Opened', 'Evidence & review', 'Resolved'];
 
@@ -33,6 +34,7 @@ export default function DisputeDetailPage() {
   const roleBase = isApprovedSellerUser(user) ? '/seller' : '/account';
   const [dispute, setDispute] = useState(null);
   const [reference, setReference] = useState(null);
+  const [conversation, setConversation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [forbidden, setForbidden] = useState(false);
@@ -50,6 +52,7 @@ export default function DisputeDetailPage() {
       .then((res) => {
         setDispute(res.data?.dispute || res.data);
         setReference(res.data?.reference || null);
+        setConversation(res.data?.conversation || null);
       })
       .catch((err) => {
         if (err.status === 403) setForbidden(true);
@@ -147,6 +150,8 @@ export default function DisputeDetailPage() {
               </p>
             </div>
           </Card>
+
+          <DisputeChatPanel conversation={conversation} dispute={dispute} />
 
           <Card className="space-y-4">
             <h2 className="font-heading text-lg font-semibold text-[#1F2F5C]">

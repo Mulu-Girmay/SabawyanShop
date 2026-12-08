@@ -16,6 +16,7 @@ import {
   Stepper,
 } from '../../../shared/components';
 import { formatDate } from '../../../shared/utils/formatters';
+import DisputeChatPanel from '../../disputes/components/DisputeChatPanel';
 
 const STEPS = ['Opened', 'Under review', 'Resolved'];
 
@@ -29,6 +30,7 @@ export default function DisputeDetailPage() {
   const { id } = useParams();
   const [dispute, setDispute] = useState(null);
   const [reference, setReference] = useState(null);
+  const [conversation, setConversation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -50,6 +52,7 @@ export default function DisputeDetailPage() {
       .then((res) => {
         setDispute(res.data?.dispute || res.data);
         setReference(res.data?.reference || null);
+        setConversation(res.data?.conversation || null);
       })
       .catch((err) => setError(err.message || 'Dispute not found'))
       .finally(() => setLoading(false));
@@ -136,6 +139,8 @@ export default function DisputeDetailPage() {
               </div>
             </div>
           </Card>
+
+          <DisputeChatPanel conversation={conversation} dispute={dispute} />
 
           <Card className="space-y-4">
             <h2 className="font-heading text-lg font-semibold text-[#1F2F5C]">

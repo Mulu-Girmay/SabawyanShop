@@ -4,7 +4,7 @@ const conversationSchema = new mongoose.Schema(
   {
     type: {
       type: String,
-      enum: ["listing", "order", "booking", "custom_request", "support"],
+      enum: ["listing", "order", "booking", "custom_request", "dispute", "support"],
       default: "listing",
     },
     refType: {

@@ -23,6 +23,7 @@ import Quote from "../src/models/Quote.js";
 import ProductionUpdate from "../src/models/ProductionUpdate.js";
 import SellerContact from "../src/models/SellerContact.js";
 import FeeLedgerEntry from "../src/models/FeeLedgerEntry.js";
+import Dispute from "../src/models/Dispute.js";
 import Conversation from "../src/models/Conversation.js";
 import Message from "../src/models/Message.js";
 import Notification from "../src/models/Notification.js";
@@ -743,5 +744,85 @@ describe("API Authentication, RBAC & Cultural Marketplace Flows", () => {
       validateSellerApplication({ shopName: "Addis Heritage", faydaId: "1234567890" }).error,
       undefined,
     );
+  });
+
+  test("Opening a dispute creates 3-party mediation chat for buyer, seller, and admin", async () => {
+    const buyerId = new mongoose.Types.ObjectId();
+    const sellerId = new mongoose.Types.ObjectId();
+    const adminId = new mongoose.Types.ObjectId();
+    const orderId = new mongoose.Types.ObjectId();
+    const disputeId = new mongoose.Types.ObjectId();
+    const convId = new mongoose.Types.ObjectId();
+
+    stubMethod(User, "findById", (id) => {
+      if (String(id) === String(adminId)) {
+        return makeChainable({ _id: adminId, roles: ["admin"], isAdmin: true, isActive: true, status: "active" });
+      }
+      if (String(id) === String(sellerId)) {
+        return makeChainable({ _id: sellerId, roles: ["seller"], isSeller: true, isActive: true, status: "active" });
+      }
+      return makeChainable({ _id: buyerId, roles: ["user"], isActive: true, status: "active" });
+    });
+    stubMethod(User, "find", () => makeChainable([{ _id: adminId }]));
+    stubMethod(User, "findByIdAndUpdate", async () => ({}));
+    stubMethod(Order, "findById", async () => ({
+      _id: orderId,
+      buyer: buyerId,
+      seller: sellerId,
+      status: "delivered",
+    }));
+    stubMethod(Dispute, "create", async (data) => ({ ...data, _id: disputeId }));
+    stubMethod(Dispute, "countDocuments", async () => 1);
+    stubMethod(Notification, "create", async (d) => d);
+    stubMethod(Notification, "countDocuments", async () => 0);
+
+    let createdConv = null;
+    stubMethod(Conversation, "updateMany", async () => ({ modifiedCount: 0 }));
+    stubMethod(Conversation, "findOne", async () => null);
+    stubMethod(Conversation, "create", async (data) => {
+      createdConv = {
+        ...data,
+        _id: convId,
+        unreadCounts: new Map(),
+        mutedBy: [],
+        blockedBy: [],
+        save: async function () {
+          return this;
+        },
+      };
+      return createdConv;
+    });
+    stubMethod(Conversation, "findById", () => makeChainable(createdConv));
+
+    const openRes = await request("POST", "/api/v1/disputes", {
+      token: makeToken(buyerId),
+      body: {
+        refType: "order",
+        refId: orderId.toString(),
+        category: "wrong_item",
+        reason: "Received wrong size netela",
+      },
+    });
+    assert.equal(openRes.status, 201);
+    assert.equal(createdConv.type, "dispute");
+    assert.ok(createdConv.participants.includes(buyerId.toString()));
+    assert.ok(createdConv.participants.includes(sellerId.toString()));
+    assert.ok(createdConv.participants.includes(adminId.toString()));
+
+    // Admin can post mediation message in the dispute conversation without masking
+    stubMethod(Setting, "findOne", () => makeChainable({ value: { maskContactsBeforeOrder: true } }));
+    let savedMessage = null;
+    stubMethod(Message, "create", async (data) => {
+      savedMessage = { ...data, _id: new mongoose.Types.ObjectId() };
+      return savedMessage;
+    });
+    stubMethod(Message, "findById", () => makeChainable(savedMessage));
+
+    const adminMsgRes = await request("POST", `/api/v1/conversations/${convId}/messages`, {
+      token: makeToken(adminId),
+      body: { content: "Admin here — please share unboxing photos from both parties." },
+    });
+    assert.equal(adminMsgRes.status, 201);
+    assert.equal(adminMsgRes.body.data.contactsMasked, false);
   });
 });

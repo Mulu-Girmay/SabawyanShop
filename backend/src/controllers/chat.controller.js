@@ -53,7 +53,7 @@ const hasEstablishedTransaction = async (userA, userB) => {
 };
 
 const canAdminAccessConversation = async (conv) => {
-  if (conv.type === "support") return true;
+  if (conv.type === "support" || conv.type === "dispute") return true;
   if (conv.reported?.isReported) return true;
   if (conv.disputeId) {
     const d = await Dispute.findById(conv.disputeId).select("status").lean();
@@ -145,8 +145,9 @@ export const getConversations = async (req, res, next) => {
     })
       .populate(
         "participants",
-        "username fullName avatar isOnline lastActive sellerProfile.shopName",
+        "username fullName avatar isOnline lastActive isAdmin isSeller sellerProfile.shopName",
       )
+      .populate("disputeId", "disputeNumber status category")
       .populate("lastMessage")
       .sort("-lastMessageAt");
 
@@ -203,7 +204,7 @@ export const getConversationMessages = async (req, res, next) => {
 
     const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
     const messages = await Message.find(msgQuery)
-      .populate("sender", "username fullName avatar")
+      .populate("sender", "username fullName avatar isAdmin isSeller sellerProfile.shopName")
       .populate("product", "title price images")
       .sort({ createdAt: -1 })
       .limit(parseInt(limit, 10))
@@ -276,7 +277,11 @@ export const sendMessage = async (req, res, next) => {
         return res.status(404).json({ success: false, error: "Conversation not found" });
       }
       if (!conv.participants.some((p) => p.toString() === senderId)) {
-        return res.status(403).json({ success: false, error: "Not a participant" });
+        if (req.user.isAdmin && (conv.type === "dispute" || conv.type === "support")) {
+          conv.participants.push(senderId);
+        } else {
+          return res.status(403).json({ success: false, error: "Not a participant" });
+        }
       }
     } else if (receiverId) {
       const receiver = await User.findById(receiverId);
@@ -302,7 +307,7 @@ export const sendMessage = async (req, res, next) => {
       });
     }
 
-    if (conv.blockedBy && conv.blockedBy.length > 0) {
+    if (conv.type !== "dispute" && !req.user.isAdmin && conv.blockedBy && conv.blockedBy.length > 0) {
       return res.status(403).json({
         success: false,
         error: "Messaging is disabled in a blocked conversation",
@@ -312,8 +317,8 @@ export const sendMessage = async (req, res, next) => {
     const otherParticipants = conv.participants.filter((p) => p.toString() !== senderId);
     const primaryReceiverId = receiverId || otherParticipants[0]?.toString();
 
-    // Check user-level block list
-    if (primaryReceiverId) {
+    // Check user-level block list (bypassed for mediation in disputes/support)
+    if (primaryReceiverId && conv.type !== "dispute" && conv.type !== "support") {
       const targetUser = await User.findById(primaryReceiverId).select("blockedUsers");
       if (targetUser?.blockedUsers?.some((b) => b.toString() === senderId)) {
         return res.status(403).json({
@@ -332,6 +337,7 @@ export const sendMessage = async (req, res, next) => {
     if (
       shouldCheckMask &&
       conv.type !== "support" &&
+      conv.type !== "dispute" &&
       primaryReceiverId &&
       containsContactDetails(content)
     ) {
@@ -365,8 +371,8 @@ export const sendMessage = async (req, res, next) => {
     await conv.save();
 
     const populated = await Message.findById(message._id)
-      .populate("sender", "username fullName avatar")
-      .populate("receiver", "username fullName avatar")
+      .populate("sender", "username fullName avatar isAdmin isSeller sellerProfile.shopName")
+      .populate("receiver", "username fullName avatar isAdmin isSeller sellerProfile.shopName")
       .populate("product", "title price images");
 
     emitToRoom(`conversation:${conv._id}`, "new-message", populated);
